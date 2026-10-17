@@ -141,13 +141,13 @@ the median phone grows from 80 to 157\,ms.
 
 \textbf{Singing model.} The labels train the openvpi fork \citep{openvpi} of DiffSinger
 \citep{liu2022diffsinger}. A \emph{variance} model (25.1\,M parameters) predicts phone
-durations and f0 from phonemes and notes, an \emph{acoustic} model (69.1\,M) a mel
-spectrogram from those plus the singer, and a pretrained NSF-HiFiGAN
+durations and f0 from phonemes, notes and the singer, an \emph{acoustic} model (69.1\,M) a
+mel spectrogram from phonemes, durations, f0 and the singer, and a pretrained NSF-HiFiGAN
 \citep{openvpivocoders} the waveform. Notes keep their own time axis, so a \emph{sigimsae}
 moving between pitches becomes several notes on one syllable. Both are trained from
-scratch with rectified flow \citep{liu2023flow}, on a dictionary of all 11,172 Hangul
-syllables, one recording of each of five singers held out, for 40,000 steps on an
-RTX 4090, each head at or tied with its validation minimum (Appendix~\ref{apd:lyrics}).
+scratch with rectified flow \citep{liu2023flow}, on a dictionary of all 11,172
+syllables, one recording of each of five singers held out, for 40,000 steps, each head at
+or tied with its validation minimum (Appendix~\ref{apd:lyrics}).
 
 %==============================================================================
 \section{The Composition Tool}\label{sec:tool}

@@ -514,9 +514,9 @@ exist in the config but are `false`).
 
 | Model | In | Out |
 |---|---|---|
-| **variance** | Lyrics (phonemes) + notes | Per-phoneme duration `ph_dur` + the f0 curve |
+| **variance** | Lyrics (phonemes) + notes + speaker (`use_spk_id`, `modules/toplevel.py:240-254`) | Per-phoneme duration `ph_dur` + the f0 curve |
 | **acoustic** | Phonemes + `ph_dur` + f0 + speaker | Mel spectrogram (128 bins) |
-| **NSF-HiFiGAN** (not trained) | mel | Waveform at 44.1 kHz |
+| **NSF-HiFiGAN** (not trained) | mel + f0 (`modules/vocoders/nsf_hifigan.py:64-66`) | Waveform at 44.1 kHz |
 
 Both are **reflow-based generative models** sampled with 20 euler steps. That fact governs
 every evaluation that follows — the same input gives a different answer every time.
