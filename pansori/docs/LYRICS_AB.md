@@ -211,6 +211,13 @@ makes **`phones_sofa.jsonl` + `phones_hyb2.jsonl`** the pair where each arm carr
 aligner, and `phones_sofa2.jsonl` — Whisper's lyrics aligned by the hybrid SOFA — a cell of the
 grid this A/B does not use.
 
+The file inside round 2's `best/` was pinned down later (2026-11-22) by re-aligning 20
+utterances of `sofa_corpus_hyb2` with every checkpoint then in `korean_pansori_hyb/`:
+the step-6000 weights of run v2 (`best/6000-7.1941.ckpt`, and its duplicates `last-v1.ckpt` and
+`korean_pansori_hyb.ckpt`) reproduce `aligned_hyb2/` byte for byte, 20/20; every other checkpoint
+0/20. Round 1's is `korean_pansori/best/5000-5.9491.ckpt`, recorded at the time. These two are
+the only fine-tuned SOFA checkpoints kept in `~/src/SOFA/ckpt/`; the rest were deleted.
+
 Stage 04 now writes `phones{suffix}.meta.json` beside the jsonl and takes `--sofa-ckpt`, so this
 does not have to be reconstructed again.
 
