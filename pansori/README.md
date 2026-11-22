@@ -354,6 +354,10 @@ Then point `align.yaml`'s `sofa.root` / `sofa.ckpt` / `breath_ap.*` at where you
 
 #### Fine-tuning SOFA
 
+The full method, both training rounds and a single entry point (`pansori/run.sh`) now live
+in the SOFA checkout itself: **`~/Desktop/SOFA/README.md`**. The summary below is kept for
+context.
+
 There is no public Korean SOFA checkpoint (the published one is Mandarin
 `opencpop-extension`). Bootstrap the training data from the existing MFA alignment, but
 **do not hand it over wholesale** — given everything, SOFA simply learns MFA's 0.03 s floor.
