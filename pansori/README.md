@@ -323,14 +323,14 @@ against the changbon, was tried and measured; its verdict was
 Both envs hit the same two traps as `dsp`. Guard them immediately after creation:
 
 ```sh
-git clone https://github.com/qiuqiao/SOFA ~/src/SOFA
+git clone https://github.com/qiuqiao/SOFA ~/Desktop/SOFA
 conda create -y -n sofa python=3.10
 echo 'export PYTHONNOUSERSITE=1' \
   > ~/miniconda3/envs/sofa/etc/conda/activate.d/no_user_site.sh   # mkdir -p first if needed
 conda activate sofa
 pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu124
-pip install -r ~/src/SOFA/requirements.txt "setuptools<81"
-cp dictionaries/korean-coda.txt ~/src/SOFA/dictionary/
+pip install -r ~/Desktop/SOFA/requirements.txt "setuptools<81"
+cp dictionaries/korean-coda.txt ~/Desktop/SOFA/dictionary/
 python infer.py --help          # must get this far
 
 # Only if you also want breath (AP) labels.
@@ -362,7 +362,7 @@ Split by per-utterance floor rate and throw away the bad timings:
 ```sh
 conda activate pansori
 python pansori/preprocess/01b_recut_wavs.py --set full          # restore data/full/wavs
-python pansori/preprocess/04b_sofa_data.py --set full --out ~/src/SOFA/data
+python pansori/preprocess/04b_sofa_data.py --set full --out ~/Desktop/SOFA/data
 #   floor_rate <= 0.15 → full_label (timings trusted too)
 #   above             → weak_label (phoneme sequence only, timings discarded)
 #   no alignment      → no_label   (audio only)
@@ -373,7 +373,7 @@ Measured over 26,955 utterances: median floor rate **0.35**. At `0.15` the split
 full 4,501 / weak 22,454 / no 4,574.
 
 ```sh
-conda activate sofa && cd ~/src/SOFA
+conda activate sofa && cd ~/Desktop/SOFA
 # point configs/binarize_config.yaml's data_folder at the --out above
 python binarize.py
 

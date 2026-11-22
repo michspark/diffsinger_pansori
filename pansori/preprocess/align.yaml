@@ -25,11 +25,11 @@ mfa:
 sofa:
   # https://github.com/qiuqiao/SOFA — cloned outside this repository and pointed at here.
   # SOFA needs torch, and the aligner env is py3.14 + MFA, so they cannot coexist.
-  root: ~/src/SOFA
+  root: ~/Desktop/SOFA
   conda_env: sofa
   # Round 2 (hybrid lyrics), the checkpoint that produced phones_hyb2.jsonl.
   # Round 1 (Whisper lyrics, produced phones_sofa.jsonl): korean_pansori/best/5000-5.9491.ckpt
-  ckpt: ~/src/SOFA/ckpt/korean_pansori_hyb/best/6000-7.1941.ckpt
+  ckpt: ~/Desktop/SOFA/ckpt/korean_pansori_hyb/best/6000-7.1941.ckpt
 
   # SOFA's DictionaryG2P uses the dictionary's values directly as phonemes. So handing it
   # the very dictionary used for training and inference removes the IPA->Coda conversion

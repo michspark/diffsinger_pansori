@@ -26,7 +26,7 @@ Output: {out}/full_label/{speaker}/wavs/*.wav + transcriptions.csv   (name,ph_se
         {out}/weak_label/{speaker}/wavs/*.wav + transcriptions.csv   (name,ph_seq)
         {out}/no_label/*.wav
 
-    python pansori/preprocess/04b_sofa_data.py --set full --out ~/src/SOFA/data
+    python pansori/preprocess/04b_sofa_data.py --set full --out ~/Desktop/SOFA/data
 
 The wavs are symlinks (SOFA's binarize only reads them). This runs under any env --
 it touches nothing but jsonl and symlinks.
@@ -93,7 +93,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 4b: export SOFA training data")
     parser.add_argument("--set", default="full")
     parser.add_argument("--out", required=True,
-                        help="the SOFA repository's data/ directory (e.g. ~/src/SOFA/data)")
+                        help="the SOFA repository's data/ directory (e.g. ~/Desktop/SOFA/data)")
     parser.add_argument("--phones", default="phones.jsonl")
     parser.add_argument("--lyrics", default="lyrics.jsonl")
     parser.add_argument("--max_floor_rate", type=float, default=0.15,

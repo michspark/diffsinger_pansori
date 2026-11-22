@@ -29,7 +29,7 @@ import os
 import pathlib
 import sys
 
-SOFA_ROOT = pathlib.Path(os.environ.get("SOFA_ROOT", "~/src/SOFA")).expanduser()
+SOFA_ROOT = pathlib.Path(os.environ.get("SOFA_ROOT", "~/Desktop/SOFA")).expanduser()
 
 parser = argparse.ArgumentParser(add_help=False)
 parser.add_argument("--pretrained_model_path", "-p", default=None)
