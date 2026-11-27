@@ -14,6 +14,27 @@ the shape it has. Sections 5 onward are the runbook.
 | Language pipeline | Whisper transcription → forced alignment → Coda-34 phoneme set |
 | Branch | `main` |
 
+### Try it online
+
+**▶ [pansori-demo.tail8e9f42.ts.net](https://pansori-demo.tail8e9f42.ts.net)** — compose and
+hear a pansori phrase in your browser, no install needed.
+
+1. Type lyrics in Hangul (up to 48 syllables) and pick a mode: **계면조 (gyemyeonjo)** or
+   **우조 (ujo)**, with pyeongjo folded into ujo.
+2. Choose one of three melodic skeletons. They are retrieved from the corpus and transposed.
+   Then adjust where each syllable falls.
+3. Pick a singer: 김소희 (Kim So-hee, female) · 조상현 (Jo Sang-hyeon, male) ·
+   박동진 (Park Dong-jin, male). The demo renders the phrase with the models from this repo.
+   A short phrase takes about 10 s.
+
+The interface switches between Korean and English (top right). If you would rather listen
+first, [`/samples/`](https://pansori-demo.tail8e9f42.ts.net/samples/) has twelve generated
+phrases from held-out songs.
+
+The demo runs on a single lab GPU and renders one request at a time, so expect a wait if
+several people are using it. It is served from that machine and may be offline outside the
+review period.
+
 ---
 
 ## 1. What is pansori, and what does this do?
@@ -539,6 +560,8 @@ the model more to invent, so when the output is bad you can tell which stage is 
 | `4_full` | notes + lyrics | `ph_dur` + `f0` + mel |
 
 To add a song, drop one file into `examples/scores/` in the format shown in §1.
+
+To try the models without installing anything, use the [online demo](#try-it-online).
 
 **Both models use a reflow sampler.** Changing nothing but the seed moves f0 RMSE by ±17%
 and mel L1 by ±8%. If the gap between two tracks is smaller than `seed_spread.py`'s
