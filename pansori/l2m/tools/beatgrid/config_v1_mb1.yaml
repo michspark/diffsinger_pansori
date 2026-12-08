@@ -1,18 +1,18 @@
 # beatgrid_v1_mb1: beatgrid_v1과 빌드가 같고 튜플만 min_bars 1로 직렬화한다. chunks.jsonl·build_report.json·splits.json은 beatgrid_v1 심볼릭 링크.
 # beatgrid 전처리 설정. 경로는 절대 경로. 수치의 근거는 ~/.claude/plans/l2m-shimmering-flask.md §1·§4.
 paths:
-  melody_data:       /home/sangheon/Desktop/DiffSinger/pansori/data/full/melody_data.jsonl
-  segments:          /home/sangheon/Desktop/DiffSinger/pansori/data/full/segments.jsonl
-  lyrics_snapped:    /home/sangheon/Desktop/DiffSinger/pansori/data/full/lyrics_snapped.jsonl
-  spk_map:           /home/sangheon/Desktop/DiffSinger/pansori/data/full/spk_map.json
-  tonic:             /home/sangheon/Desktop/DiffSinger/pansori/data/full/tonic.json
-  tokenizer:         /home/sangheon/Desktop/DiffSinger/pansori/data/full/tokenizer.json   # 청 MIDI 대조용(선택)
-  corpus:            /home/sangheon/Desktop/DiffSinger/pansori/lyricbook/corpus.jsonl
-  beat_labels_dir:   /home/sangheon/Desktop/Pansori_Data/beat_orig/beat_labels
-  jangdan_labels_dir: /home/sangheon/Desktop/Pansori_Data/jangdan_labels                   # 비어 있어도 됨
-  audio_dir:         /home/sangheon/Desktop/Pansori_Data/Audio                             # 파일명 `_장단` 접미사
-  labeler_config:    /home/sangheon/Desktop/L2M/tools/jangdan_labeler/config.yaml          # filename_jangdan 별칭표
-  out_dir:           /home/sangheon/Desktop/Pansori_Data/l2m/beatgrid_v1_mb1
+  melody_data:       ${DIFFSINGER_ROOT}/pansori/data/full/melody_data.jsonl
+  segments:          ${DIFFSINGER_ROOT}/pansori/data/full/segments.jsonl
+  lyrics_snapped:    ${DIFFSINGER_ROOT}/pansori/data/full/lyrics_snapped.jsonl
+  spk_map:           ${DIFFSINGER_ROOT}/pansori/data/full/spk_map.json
+  tonic:             ${DIFFSINGER_ROOT}/pansori/data/full/tonic.json
+  tokenizer:         ${DIFFSINGER_ROOT}/pansori/data/full/tokenizer.json   # 청 MIDI 대조용(선택)
+  corpus:            ${DIFFSINGER_ROOT}/pansori/lyricbook/corpus.jsonl
+  beat_labels_dir:   ${PANSORI_DATA}/beat_orig/beat_labels
+  jangdan_labels_dir: ${PANSORI_DATA}/jangdan_labels                   # 비어 있어도 됨
+  audio_dir:         ${PANSORI_DATA}/Audio                             # 파일명 `_장단` 접미사
+  labeler_config:    ${L2M_ROOT}/tools/jangdan_labeler/config.yaml          # filename_jangdan 별칭표
+  out_dir:           ${L2M_DATA}/beatgrid_v1_mb1
 
 ticks_per_beat: 12          # 2·3·4·6 분할 가능. 0.6 s 박에서 ≈ 50 ms
 containment_tol_s: 0.05     # 발화가 박 세그먼트 안에 들어가는지 판정 허용치

@@ -3,20 +3,20 @@
 paths:
   # 박 라벨. status가 statuses에 든 세그먼트만 쓴다. JBG(labels/jbg)는 SOFA/ROSVOT 정렬이 없어 기본에서 뺐다(README 참고).
   label_sources:
-    - {dir: /home/sangheon/Desktop/PansoriBeatLabeler/labels/corpus, statuses: [done]}
-  segments:      /home/sangheon/Desktop/DiffSinger/pansori/data/full/segments.jsonl   # 발화 ↔ 곡 시각, 악조
-  notes:         /home/sangheon/Desktop/DiffSinger/pansori/data/full/notes.jsonl      # 발화별 ROSVOT 음표 [midi, s, e] (MFA 통과 발화만)
-  rosvot_midi_dir: /home/sangheon/Desktop/Pansori_Data/rosvot_midi                   # 곡별 ROSVOT MIDI. notes.jsonl에 없는 발화를 여기서 자른다
-  sofa_dir:      /home/sangheon/Desktop/DiffSinger/pansori/data/full/aligned_sofa     # SOFA TextGrid (words 층 = 음절 + SP/AP)
-  spk_map:       /home/sangheon/Desktop/DiffSinger/pansori/data/full/spk_map.json
+    - {dir: "${BEAT_LABELER}/labels/corpus", statuses: [done]}
+  segments:      ${DIFFSINGER_ROOT}/pansori/data/full/segments.jsonl   # 발화 ↔ 곡 시각, 악조
+  notes:         ${DIFFSINGER_ROOT}/pansori/data/full/notes.jsonl      # 발화별 ROSVOT 음표 [midi, s, e] (MFA 통과 발화만)
+  rosvot_midi_dir: ${PANSORI_DATA}/rosvot_midi                   # 곡별 ROSVOT MIDI. notes.jsonl에 없는 발화를 여기서 자른다
+  sofa_dir:      ${DIFFSINGER_ROOT}/pansori/data/full/aligned_sofa     # SOFA TextGrid (words 층 = 음절 + SP/AP)
+  spk_map:       ${DIFFSINGER_ROOT}/pansori/data/full/spk_map.json
   # 장단 메타(헤더 기본값에는 안 들어감): tools/beatgrid/jangdan.py 규칙을 그대로 쓴다
-  labeler_config:     /home/sangheon/Desktop/L2M/tools/jangdan_labeler/config.yaml
-  audio_dir:          /home/sangheon/Desktop/Pansori_Data/Audio
-  jangdan_labels_dir: /home/sangheon/Desktop/Pansori_Data/jangdan_labels
-  corpus:             /home/sangheon/Desktop/DiffSinger/pansori/lyricbook/corpus.jsonl
+  labeler_config:     ${L2M_ROOT}/tools/jangdan_labeler/config.yaml
+  audio_dir:          ${PANSORI_DATA}/Audio
+  jangdan_labels_dir: ${PANSORI_DATA}/jangdan_labels
+  corpus:             ${DIFFSINGER_ROOT}/pansori/lyricbook/corpus.jsonl
   # 이 파일에 있는 곡(uuid)은 같은 split을 쓴다(beatgrid_v1·llm_v1과 test가 겹치지 않게). 없는 곡만 새로 배정.
-  base_splits:   /home/sangheon/Desktop/Pansori_Data/l2m/beatgrid_v1/splits.json
-  out_dir:       /home/sangheon/Desktop/Pansori_Data/l2m/remitok_v1_tpb6
+  base_splits:   ${L2M_DATA}/beatgrid_v1/splits.json
+  out_dir:       ${L2M_DATA}/remitok_v1_tpb6
 
 # ---- 박 시계 ----
 ticks_per_beat: 6           # 사용자 예시 형식(Sub 0..5). tpb 12(기본)와 비교용

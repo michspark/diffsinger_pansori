@@ -5,11 +5,12 @@
 # 프로젝트 구조
 - `tools/beatgrid/` : 라벨·정렬 데이터 → 박 격자 청크/튜플 전처리 파이프라인 (`config.yaml`)
 - `tools/remitok/` : 손 박 라벨(PansoriBeatLabeler) + SOFA 음절 + ROSVOT 음표 → REMI식 토큰(`[Cycle][Akjo][Phrase][Bar][Syl][Beat][Sub][Pitch][Dur][AP]`), 규칙 기반 프레이즈·샘플 경계 (`config.yaml`)
-- `tools/l2mtx/` : 가사→선율 트랜스포머 파이프라인(토큰화·학습·n-gram 기준선·평가·DiffSinger 합성, `config.yaml`, 전체 실행 `bash tools/l2mtx/run_night.sh`)
+- `tools/l2mtx/` : 가사→선율 트랜스포머 파이프라인(토큰화·학습·n-gram 기준선·평가·DiffSinger 합성, `config.yaml`, 전체 실행 `bash tools/l2mtx/run_night.sh`; 새 가사 생성은 `compose`, 옮기기는 `bundle`/`unbundle` — `README.md`)
 - `tools/l2m_llm/` : Qwen2.5-0.5B 미세조정·제약 디코딩·기준선·평가 (`config.yaml`, 사용법은 `tools/l2m_llm/README.md`)
 - `tools/jangdan_labeler/` : 장단 라벨링 웹 도구
 - `related_works/` : 관련 논문 요약
 - 데이터·산출물은 레포 밖 `~/Desktop/Pansori_Data/l2m/` (`beatgrid_v1/`, `llm_v1/`, `remitok_v1/`, `l2mtx_v1/`). 레포에 넣지 않는다.
+- config 경로는 절대경로를 쓰지 않고 `${DIFFSINGER_ROOT}`·`${PANSORI_DATA}`·`${L2M_DATA}` 같은 변수로 적는다(`tools/pathvars.py`). 이 레포는 DiffSinger의 `pansori/l2m/`에도 복사되어 쓰인다.
 - 실행은 `python -m tools.<tool> <subcommand> [--config <yaml>]`, 테스트는 `python -m pytest tools/<tool>/tests -q`.
 
 # 실험 규칙

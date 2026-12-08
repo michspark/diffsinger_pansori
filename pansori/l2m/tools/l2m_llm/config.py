@@ -6,6 +6,8 @@ from dataclasses import dataclass, field, fields
 
 import yaml
 
+from tools.pathvars import expand
+
 HEADER_FIELDS = ["mode", "mode2", "tonic", "tempo", "jangdan", "tpb"]
 
 
@@ -83,7 +85,7 @@ def _fill(cls, doc: dict, name: str):
 
 def load_config(path, check_paths: bool = True) -> Config:
     with open(path, "r", encoding="utf-8") as fp:
-        doc = yaml.safe_load(fp) or {}
+        doc = expand(yaml.safe_load(fp) or {})
     known = {"paths", "format", "train", "decode", "eval"}
     bad = [k for k in doc if k not in known]
     if bad:

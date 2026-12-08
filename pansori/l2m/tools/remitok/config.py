@@ -6,6 +6,8 @@ from dataclasses import dataclass, field, fields
 
 import yaml
 
+from tools.pathvars import expand
+
 REQUIRED_PATHS = ("segments", "notes", "sofa_dir", "spk_map", "out_dir")
 OPTIONAL_PATHS = ("labeler_config", "audio_dir", "jangdan_labels_dir", "corpus", "base_splits", "rosvot_midi_dir")
 
@@ -105,5 +107,5 @@ def from_dict(doc: dict, check_paths: bool = True, source_path: str = "") -> Con
 
 def load_config(path, check_paths: bool = True) -> Config:
     with open(path, "r", encoding="utf-8") as fp:
-        doc = yaml.safe_load(fp) or {}
+        doc = expand(yaml.safe_load(fp) or {})
     return from_dict(doc, check_paths=check_paths, source_path=str(path))

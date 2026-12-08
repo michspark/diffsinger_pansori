@@ -18,10 +18,11 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from tools.jangdan_labeler import store
+from tools.pathvars import expand
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "config.yaml"), "r", encoding="utf-8") as _fp:
-    CFG = yaml.safe_load(_fp)
+    CFG = expand(yaml.safe_load(_fp))
 NAMES = [j["name"] for j in CFG["jangdan"]]
 FILENAME_JANGDAN = {store.nfc(k): store.nfc(v) for k, v in (CFG.get("filename_jangdan") or {}).items()}
 assert set(FILENAME_JANGDAN.values()) <= set(NAMES), \

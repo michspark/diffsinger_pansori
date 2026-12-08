@@ -4,7 +4,7 @@
 # 사전 점검(역변환·smoke·합성 1개)이 실패하면 학습 전에 멈춘다.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-PY=${PY:-$HOME/venvs/pansori/bin/python}
+PY=${PY:-${L2M_PYTHON:-python}}
 CFG=${1:-tools/l2mtx/config.yaml}
 OUT=$($PY -c "from tools.l2mtx import config as C; print(C.load('$CFG').paths.out_dir)")
 EXPS=$($PY -c "from tools.l2mtx import config as C; print(' '.join(C.load('$CFG').experiments))")

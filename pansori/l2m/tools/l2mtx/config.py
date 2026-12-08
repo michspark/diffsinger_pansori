@@ -9,6 +9,8 @@ import os
 
 import yaml
 
+from tools.pathvars import expand
+
 DEFAULT = os.path.join(os.path.dirname(__file__), "config.yaml")
 EXP_KEYS = {"tok", "subset", "lyrics", "frac", "syl_content"}
 
@@ -59,7 +61,7 @@ def load(path: str | None = None) -> Cfg:
             raise ValueError(f"experiments.{name}: 값 오류 {e}")
         if e["tok"] == "v1" and e["subset"] != "beat":
             raise ValueError(f"experiments.{name}: v1은 subset beat만")
-    cfg = _wrap(doc)
+    cfg = _wrap(expand(doc))
     cfg["source_path"] = os.path.abspath(path)
     return cfg
 

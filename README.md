@@ -32,15 +32,37 @@ one lab GPU and may be offline outside the review period.
 394 pansori recordings → **26,955 utterances / 28.9 h**, 23 singers. The corpus itself is
 not in this repository.
 
-## Quick start
+## Quick start: lyrics → pansori voice
+
+Generation needs about 1 GB of trained files that are not in git: the DiffSinger checkpoints,
+the vocoder and the L2M model. On the machine that trained them, pack them into one tar:
 
 ```sh
-conda activate dsp && export PYTHONPATH=. PYTHONNOUSERSITE=1
-bash pansori/examples/run_examples.sh        # synthesise the example scores
+cd pansori/l2m && python -m tools.l2mtx bundle --out l2m_compose.tar
 ```
 
-A score is one line per note: syllable, pitch, seconds. `-` continues the previous syllable,
-`_` is a rest.
+On a new machine:
+
+```sh
+git clone https://github.com/michspark/diffsinger_pansori DiffSinger
+cd DiffSinger/pansori/l2m
+# environment (uv, Python 3.10, CUDA 12.4): see the header of pansori/l2m/requirements.txt
+python -m tools.l2mtx unbundle l2m_compose.tar        # checkpoints/ + L2M model in place
+python -m tools.l2mtx speakers                        # 22 singers
+python -m tools.l2mtx compose --lyrics "춘향이가 그네를 뛰는디" --spk 김소희 --n 2
+```
+
+The output goes to `$L2M_DATA/l2mtx_v1/07_compose/<name>/` and holds:
+- a score (`.txt`)
+- the voice (`.wav`, 44.1 kHz)
+- `compose.json`
+
+`L2M_DATA` defaults to `~/Desktop/Pansori_Data/l2m`. All paths are variables; see
+[`pansori/l2m/README.md`](pansori/l2m/README.md). A GPU is required. A short phrase takes
+about 20 s.
+
+You can also skip the melody model and sing a hand-written score. Write one line per note:
+syllable, pitch, seconds. `-` continues the previous syllable and `_` is a rest.
 
 ```
 _   rest  0.30
@@ -49,10 +71,19 @@ _   rest  0.30
 -   F4    0.55
 ```
 
+```sh
+conda activate dsp && export PYTHONPATH=. PYTHONNOUSERSITE=1
+bash pansori/examples/run_examples.sh        # synthesise the example scores
+```
+
+To retrain or rebuild tokens you also need the raw corpus: `$PANSORI_DATA` and
+`pansori/data/full/`.
+
 - Full runbook (preprocessing, training, checkpoint selection, inference, evaluation):
   [`pansori/README.md`](pansori/README.md)
-- How L2M generates melodies and how to run it: [`pansori/l2m/README.md`](pansori/l2m/README.md)
-  (the snapshot's source commit is in [`pansori/l2m/VERSION`](pansori/l2m/VERSION))
+- How L2M generates melodies, its experiments and path variables:
+  [`pansori/l2m/README.md`](pansori/l2m/README.md). The snapshot's source commit is in
+  [`pansori/l2m/VERSION`](pansori/l2m/VERSION).
 - Traps and fixes: [`pansori/docs/GOTCHAS.md`](pansori/docs/GOTCHAS.md)
 
 ## License

@@ -2,14 +2,14 @@
 # 하이퍼파라미터는 전부 여기. 실험별 차이는 아래 experiments 에 한 가지씩만 적는다.
 
 paths:
-  melody_data: /home/sangheon/Desktop/DiffSinger/pansori/data/full/melody_data.jsonl    # 음절↔음표 묶음 (SOFA2 + ROSVOT)
-  segments: /home/sangheon/Desktop/DiffSinger/pansori/data/full/segments.jsonl          # 발화의 곡 안 시각
-  phones: /home/sangheon/Desktop/DiffSinger/pansori/data/full/phones_sofa2.jsonl        # AP(숨) 위치
-  spk_map: /home/sangheon/Desktop/DiffSinger/pansori/data/full/spk_map.json
-  beats_dir: /home/sangheon/Desktop/Pansori_Data/beat_pred                              # madmom 비트 (곡당 json)
-  out_dir: /home/sangheon/Desktop/Pansori_Data/l2m/l2mtx_v1
-  diffsinger_repo: /home/sangheon/Desktop/DiffSinger
-  python: /home/sangheon/venvs/pansori/bin/python
+  melody_data: ${DIFFSINGER_ROOT}/pansori/data/full/melody_data.jsonl    # 음절↔음표 묶음 (SOFA2 + ROSVOT)
+  segments: ${DIFFSINGER_ROOT}/pansori/data/full/segments.jsonl          # 발화의 곡 안 시각
+  phones: ${DIFFSINGER_ROOT}/pansori/data/full/phones_sofa2.jsonl        # AP(숨) 위치
+  spk_map: ${DIFFSINGER_ROOT}/pansori/data/full/spk_map.json
+  beats_dir: ${PANSORI_DATA}/beat_pred                              # madmom 비트 (곡당 json)
+  out_dir: ${L2M_DATA}/l2mtx_v1
+  diffsinger_repo: ${DIFFSINGER_ROOT}
+  python: ${L2M_PYTHON}
 
 data:
   rows: bound            # bound = 음절↔음표가 묶인 발화 전부(≈27h) | pass = bind_notes qc 통과만(≈15h)
@@ -93,6 +93,14 @@ synth:
   dictionary: dictionaries/korean-coda.txt
   seed: 20260818
   match_register: true    # 생성 선율을 실제 발화의 중앙 음높이에 맞춰 옮긴다(모델엔 조성 조건이 없음)
+
+compose:                  # 07_compose: 처음 보는 가사 → 선율 → 목소리 (python -m tools.l2mtx compose …)
+  exp: E1                 # 쓸 학습 결과(03_runs/<exp>/best.pt). E4(박)는 div·bpm을 함께 준다
+  n_samples: 1
+  top_p: 1.0              # l2mtx_v1 결과: 0.9는 선율이 밋밋해짐(n-gram보다 나쁨), 1.0이 실제끼리 거리에 가까움
+  seed: 0
+  div: 2                  # E4(v1)일 때만: 한 박을 몇 소박으로(2|3)
+  bpm: 70                 # E4(v1)일 때만: 빠르기
 
 # 실험: base(위 값)에서 한 가지씩만 바꾼다.
 #   tok: v0|v1   subset: all|beat   lyrics: full|masked   frac: 데이터 비율   syl_content: [Syl]에 음절 내용 더하기

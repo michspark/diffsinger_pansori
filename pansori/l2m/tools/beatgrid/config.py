@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 
 import yaml
 
+from tools.pathvars import expand
+
 # 반드시 존재해야 하는 입력
 INPUT_PATH_KEYS = (
     "melody_data", "segments", "lyrics_snapped", "spk_map", "tonic", "corpus",
@@ -59,7 +61,7 @@ class Config:
 
 def load_config(path, check_paths: bool = True) -> Config:
     with open(path, "r", encoding="utf-8") as fp:
-        doc = yaml.safe_load(fp) or {}
+        doc = expand(yaml.safe_load(fp) or {})
     raw_paths = dict(doc.get("paths") or {})
     missing = [k for k in INPUT_PATH_KEYS if k not in raw_paths]
     if missing:

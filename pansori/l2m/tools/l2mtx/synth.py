@@ -8,6 +8,7 @@ from __future__ import annotations
 import concurrent.futures as cf
 import os
 import random
+import shutil
 import subprocess
 
 import numpy as np
@@ -42,8 +43,8 @@ def median_pitch(ev):
     return float(np.median(ps)) if ps else 0.0
 
 
-def _chain(sc, work, name, spk):
-    S = cfg_glob
+def _chain(cfg, work, name, spk):
+    S = cfg
     repo = S.paths.diffsinger_repo
     env = dict(os.environ, PYTHONPATH=repo, PYTHONNOUSERSITE="1")
     py = S.paths.python
@@ -67,23 +68,24 @@ def _chain(sc, work, name, spk):
     wav = f"{work}/{name}.wav"
     if not os.path.exists(wav):
         return False
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "96k", f"{work}/{name}.mp3"])
+    if shutil.which("ffmpeg"):                      # mp3는 듣기 편하라고 만드는 덤. ffmpeg 없으면 wav만
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-b:a", "96k", f"{work}/{name}.mp3"])
     return True
 
-
-cfg_glob = None
 
 
 def _ensure_ckpts(cfg):
     """checkpoints/best 에 보관된 ckpt를 실험 디렉터리에 되돌려 놓는다(run_examples.sh와 같은 규칙)."""
-    import shutil
     repo = cfg.paths.diffsinger_repo
     for key, exp in (("ac_ckpt", cfg.synth.ac_exp), ("dur_ckpt", cfg.synth.var_exp), ("pitch_ckpt", cfg.synth.var_exp)):
         src = os.path.join(repo, cfg.synth[key])
         stepn = os.path.basename(src).split("_step")[1].split(".")[0]
         dst = os.path.join(repo, "checkpoints", exp, f"model_ckpt_steps_{stepn}.ckpt")
         if not os.path.exists(dst):
-            shutil.copy(src, dst)
+            try:
+                os.link(src, dst)                   # 같은 디스크면 복사 없이(ckpt 수백 MB)
+            except OSError:
+                shutil.copy(src, dst)
 
 
 def pick_items(cfg, utt):
@@ -114,8 +116,6 @@ def pick_items(cfg, utt):
 
 
 def run(cfg, only_check=False):
-    global cfg_glob
-    cfg_glob = cfg
     _ensure_ckpts(cfg)
     utt = {u["item"]: u for u in D.iter_jsonl(out(cfg, "00_check", "utts.jsonl"))}
     gens = {}
@@ -155,7 +155,7 @@ def run(cfg, only_check=False):
             jobs.append((work, s, u["spk"], entry))
         manifest.append(entry)
     with cf.ThreadPoolExecutor(4) as ex:
-        futs = {ex.submit(_chain, None, w, s, spk): (w, s, en) for w, s, spk, en in jobs}
+        futs = {ex.submit(_chain, cfg, w, s, spk): (w, s, en) for w, s, spk, en in jobs}
         for f in cf.as_completed(futs):
             w, s, en = futs[f]
             ok = f.result()

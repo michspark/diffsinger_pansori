@@ -1,0 +1,18 @@
+# L2M 도구 패키지. l2mtx compose는 같은 파이썬으로 DiffSinger 합성까지 돌리므로 DiffSinger requirements도 함께 넣는다.
+# uv 로 (Python 3.10, CUDA 12.4 기준 — 이 연구실 GPU 환경에서 확인한 조합):
+#   uv venv --python 3.10 ~/venvs/pansori
+#   uv pip install --python ~/venvs/pansori/bin/python torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+#   uv pip install --python ~/venvs/pansori/bin/python -r requirements.txt -r <DiffSinger>/requirements.txt "setuptools<81"
+# 합성 결과 mp3 변환에는 시스템 ffmpeg가 필요하다(없으면 wav만 남는다).
+numpy<2.0.0
+PyYAML
+soundfile
+matplotlib
+scikit-learn            # l2mtx evaluate, l2m_llm probe
+numba                   # l2mtx evaluate
+wandb                   # 학습 로그(선택: --no-wandb / train.wandb: false)
+transformers            # l2m_llm(Qwen 미세조정)만
+fastapi                 # jangdan_labeler 웹 도구만
+uvicorn
+pydantic
+pytest

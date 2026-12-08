@@ -1,9 +1,9 @@
-audio_dir: /home/sangheon/Desktop/Pansori_Data/Audio                # 보컬 분리본. 곡 목록·라벨 이름의 기준
-original_dir: /home/sangheon/Desktop/Pansori_Data/Audio_Original    # 분리 전 원본(북 포함). 앞 8자리 hex로 짝짓고 길이가 같다
+audio_dir: ${PANSORI_DATA}/Audio                # 보컬 분리본. 곡 목록·라벨 이름의 기준
+original_dir: ${PANSORI_DATA}/Audio_Original    # 분리 전 원본(북 포함). 앞 8자리 hex로 짝짓고 길이가 같다
 audio_exts: [.wav]
-label_dir: /home/sangheon/Desktop/Pansori_Data/jangdan_labels
-peaks_dir: /home/sangheon/Desktop/Pansori_Data/jangdan_labels/.peaks
-ref_json: /home/sangheon/Desktop/Pansori_Data/labels_2.json   # Label Studio 조/아니리 구간 (참고·아니리 초안)
+label_dir: ${PANSORI_DATA}/jangdan_labels
+peaks_dir: ${PANSORI_DATA}/jangdan_labels/.peaks
+ref_json: ${PANSORI_DATA}/labels_2.json   # Label Studio 조/아니리 구간 (참고·아니리 초안)
 peaks_per_sec: 50
 
 # 순서대로 키 1–9, 0, =, - 에 대응한다. 색은 파형 위 구간 색.

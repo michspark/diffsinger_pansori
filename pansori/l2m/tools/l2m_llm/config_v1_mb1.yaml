@@ -1,8 +1,8 @@
 # v1_mb1 실험: config.yaml과 같고 train 데이터만 1마디 청크까지 늘린다(한 변수). test·probe는 eval.min_bars 2로 v1과 동일.
 # l2m_llm: Qwen2.5-0.5B 전체 미세조정으로 사설 → 박 격자 튜플 생성. 근거: ~/.claude/plans/l2m-shimmering-flask.md
 paths:
-  data_dir:   /home/sangheon/Desktop/Pansori_Data/l2m/beatgrid_v1_mb1
-  out_dir:    /home/sangheon/Desktop/Pansori_Data/l2m/llm_v1
+  data_dir:   ${L2M_DATA}/beatgrid_v1_mb1
+  out_dir:    ${L2M_DATA}/llm_v1
   model_name: Qwen/Qwen2.5-0.5B
 
 format:
@@ -27,7 +27,7 @@ train:
   qc: none
   report_to: [wandb]
   wandb_project: l2m_llm
-  wandb_python: /home/sangheon/miniconda3/bin/python   # pansori의 wandb 0.14는 서버와 init 불가 → base의 0.28로 곁 프로세스
+  wandb_python: ${WANDB_PYTHON}   # pansori의 wandb 0.14는 서버와 init 불가 → base의 0.28로 곁 프로세스
 
 decode:
   temperature: 1.0
