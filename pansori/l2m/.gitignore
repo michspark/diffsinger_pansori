@@ -1,0 +1,6 @@
+# Tool session artifacts
+*.ses
+
+# Python bytecode
+__pycache__/
+*.pyc

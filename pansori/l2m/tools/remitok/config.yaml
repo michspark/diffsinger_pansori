@@ -1,0 +1,60 @@
+# remitok: 손 박 라벨 + SOFA 음절 정렬 + ROSVOT 음표 → REMI식 토큰(대목 머리·[Phrase]·[Bar]·[Syl]·[Beat]·[Sub]·[Pitch]·[Dur]·[AP]/[SP]).
+# 경로는 절대 경로. 출력은 레포 밖.
+paths:
+  # 박 라벨. status가 statuses에 든 세그먼트만 쓴다. JBG(labels/jbg)는 SOFA/ROSVOT 정렬이 없어 기본에서 뺐다(README 참고).
+  label_sources:
+    - {dir: /home/sangheon/Desktop/PansoriBeatLabeler/labels/corpus, statuses: [done]}
+  segments:      /home/sangheon/Desktop/DiffSinger/pansori/data/full/segments.jsonl   # 발화 ↔ 곡 시각, 악조
+  notes:         /home/sangheon/Desktop/DiffSinger/pansori/data/full/notes.jsonl      # 발화별 ROSVOT 음표 [midi, s, e] (MFA 통과 발화만)
+  rosvot_midi_dir: /home/sangheon/Desktop/Pansori_Data/rosvot_midi                   # 곡별 ROSVOT MIDI. notes.jsonl에 없는 발화를 여기서 자른다
+  sofa_dir:      /home/sangheon/Desktop/DiffSinger/pansori/data/full/aligned_sofa     # SOFA TextGrid (words 층 = 음절 + SP/AP)
+  spk_map:       /home/sangheon/Desktop/DiffSinger/pansori/data/full/spk_map.json
+  # 장단 메타(헤더 기본값에는 안 들어감): tools/beatgrid/jangdan.py 규칙을 그대로 쓴다
+  labeler_config:     /home/sangheon/Desktop/L2M/tools/jangdan_labeler/config.yaml
+  audio_dir:          /home/sangheon/Desktop/Pansori_Data/Audio
+  jangdan_labels_dir: /home/sangheon/Desktop/Pansori_Data/jangdan_labels
+  corpus:             /home/sangheon/Desktop/DiffSinger/pansori/lyricbook/corpus.jsonl
+  # 이 파일에 있는 곡(uuid)은 같은 split을 쓴다(beatgrid_v1·llm_v1과 test가 겹치지 않게). 없는 곡만 새로 배정.
+  base_splits:   /home/sangheon/Desktop/Pansori_Data/l2m/beatgrid_v1/splits.json
+  out_dir:       /home/sangheon/Desktop/Pansori_Data/l2m/remitok_v1
+
+# ---- 박 시계 ----
+ticks_per_beat: 12          # [Sub] 0..11 (2·3·4·6분할). 6은 예시 형식과 같지만 멜리스마 조각을 5배 더 버린다(3,050 vs 580), 토큰 길이 차이는 4%(158 vs 164). config_tpb6.yaml
+dedup_s: 0.1                # 이보다 가까운 박은 하나로
+extrapolate_beats: 1.0      # 첫/끝 박 밖으로 허용하는 외삽
+containment_tol_s: 0.05     # 발화가 박 세그먼트 안에 들어갔는지 허용치
+
+notes_fill_from_midi: true  # notes.jsonl에 없는 발화(MFA 실패 1,797개)도 MIDI에서 잘라 쓴다. 같은 규칙(slice_notes)이라 있는 발화는 400/400 일치
+
+# ---- 음절 ↔ 음표 결속 (align.py) ----
+align:
+  min_piece_s: 0.04         # 음절 경계로 자른 음표 조각이 이보다 짧으면 버린다(음절에 하나뿐이면 남김)
+  borrow_max_s: 0.25        # 겹치는 음표가 없는 음절은 이 거리 안의 가장 가까운 음표 음높이를 빌린다
+  squeeze_s: 0.05           # SOFA가 이보다 짧게 찍은 음절 = 눌린 음절(정렬 실패 신호)
+  max_squeeze_run: 1        # 눌린 음절이 이만큼보다 많이 연달아 나오면 그 발화를 버린다
+  max_no_note: 0            # 빌려도 음높이가 없는 음절 허용 개수
+  # Whisper 환각 가사. 음절을 공백 없이 이은 문자열 기준. 2026-12-05 빌드에서 이 규칙으로 버린 발화 119개
+  drop_text_exact: [감사합니다, 고맙습니다, 아멘]
+  drop_text_contains: [한글자막, 자막을, 시청해주셔서, 구독, 알림설정]
+
+# ---- 양자화 ----
+max_onset_shift_ticks: 2    # 음절 onset이 충돌로 이보다 더 밀리면 그 샘플에 qc 플래그
+merge_rest_runs: true       # 연속 쉼(SOFA AP·SP + 발화 사이 틈)을 한 토큰으로. AP가 섞이면 [AP], 아니면 [SP]
+
+# ---- 토큰 ----
+tempo_bin_bpm: 5            # [Tempo=k] = round(마디 BPM / 5). 마디 BPM = 마디 안 박 간격 중앙값
+akjo_names: {계면조: 계면, 우조: 우조, 평조: 평조, 설렁제: 설렁제, 경드름: 경드름}
+header_fields: [cycle, akjo]   # 추가 가능: jangdan, tempo(대목 평균)
+
+# ---- 규칙 기반 경계 (boundary.py) ----
+boundary:
+  max_gap_beats: 6.0        # 발화 사이 틈이 이보다 길면 대목(passage)을 끊는다(아니리·제외 구간 등)
+  phrase_rest_beats: 2.0    # 쉼(연속 AP/SP 합)이 이 이상이면 프레이즈 경계
+  phrase_ap_beats: 1.0      # 쉼 안에 AP(숨)가 있으면 이 이상만 돼도 경계. 1.0/0.5면 프레이즈 중앙값 5음절로 너무 잘다
+  max_phrase_bars: 4        # 이보다 긴 프레이즈는 가장 긴 내부 쉼(없으면 마디선에 가장 가까운 음절 onset)에서 자른다
+  sample_max_bars: 8        # 학습 샘플 = 프레이즈를 이어 붙여 이 마디 수까지
+  sample_min_syllables: 4   # 이보다 음절이 적은 샘플은 버린다
+  drop_flagged: false       # true면 onset 밀림 초과 플래그가 있는 샘플을 버린다
+
+split_fractions: {train: 0.9, val: 0.05, test: 0.05}
+split_seed: 0

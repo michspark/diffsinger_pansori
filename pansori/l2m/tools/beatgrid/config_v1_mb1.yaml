@@ -1,0 +1,29 @@
+# beatgrid_v1_mb1: beatgrid_v1과 빌드가 같고 튜플만 min_bars 1로 직렬화한다. chunks.jsonl·build_report.json·splits.json은 beatgrid_v1 심볼릭 링크.
+# beatgrid 전처리 설정. 경로는 절대 경로. 수치의 근거는 ~/.claude/plans/l2m-shimmering-flask.md §1·§4.
+paths:
+  melody_data:       /home/sangheon/Desktop/DiffSinger/pansori/data/full/melody_data.jsonl
+  segments:          /home/sangheon/Desktop/DiffSinger/pansori/data/full/segments.jsonl
+  lyrics_snapped:    /home/sangheon/Desktop/DiffSinger/pansori/data/full/lyrics_snapped.jsonl
+  spk_map:           /home/sangheon/Desktop/DiffSinger/pansori/data/full/spk_map.json
+  tonic:             /home/sangheon/Desktop/DiffSinger/pansori/data/full/tonic.json
+  tokenizer:         /home/sangheon/Desktop/DiffSinger/pansori/data/full/tokenizer.json   # 청 MIDI 대조용(선택)
+  corpus:            /home/sangheon/Desktop/DiffSinger/pansori/lyricbook/corpus.jsonl
+  beat_labels_dir:   /home/sangheon/Desktop/Pansori_Data/beat_orig/beat_labels
+  jangdan_labels_dir: /home/sangheon/Desktop/Pansori_Data/jangdan_labels                   # 비어 있어도 됨
+  audio_dir:         /home/sangheon/Desktop/Pansori_Data/Audio                             # 파일명 `_장단` 접미사
+  labeler_config:    /home/sangheon/Desktop/L2M/tools/jangdan_labeler/config.yaml          # filename_jangdan 별칭표
+  out_dir:           /home/sangheon/Desktop/Pansori_Data/l2m/beatgrid_v1_mb1
+
+ticks_per_beat: 12          # 2·3·4·6 분할 가능. 0.6 s 박에서 ≈ 50 ms
+containment_tol_s: 0.05     # 발화가 박 세그먼트 안에 들어가는지 판정 허용치
+dedup_s: 0.1                # 이보다 가까운 박은 중복으로 병합
+extrapolate_beats: 1.0      # 첫/마지막 박 밖으로 외삽 허용 범위
+max_onset_shift_ticks: 2    # 이보다 많이 밀리면 음표 병합
+min_rest_ticks: 1
+max_gap_beats: 4.0          # run 안에서 허용하는 발화 사이 빈 박
+max_bars: 4
+min_bars: 1                 # v1_mb1: 1마디 청크까지 직렬화. 하류(직렬화·통계) 기본 필터. 빌드는 1마디 이상 전부 만든다
+qc_mode: none               # 빌드의 usable 기준: strict | relaxed | none. 청크마다 qc 플래그가 남으므로 none으로 다 만들고 하류에서 거른다
+split_fractions: {train: 0.9, val: 0.05, test: 0.05}
+split_seed: 0
+singer_disjoint: false

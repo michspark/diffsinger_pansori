@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>판소리 가사→선율 하룻밤 실험</title>
+<meta name="claude:search" content="판소리 가사로 선율(MIDI)을 만드는 작은 Transformer를 하룻밤 파이프라인으로 학습·생성·평가한 결과 보고서. 기준선 세 개 사이에서 생성물의 위치를 보는 지표 표와 그래프, 실험별 해설, DiffSinger로 합성한 청취 비교 세트가 있다. 실험 보고서, 연구 노트, 청취 테스트 페이지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 연구실 아침 회의용 실험 보고서, 결론 먼저, 숫자는 근거와 함께
+   IDEA 과학 도판(scientific plate): 큰 그림 하나에 주석, 옆에 좁은 해설
+   PICTURE 시스템마다 '실제 분포까지의 거리'를 두 샘플링 설정으로 잇는 아령 그림
+   COLOUR 흰 바탕, 먹색, 프러시안 블루 제목·링크, 카민 강조 한 군데; 차트는 검증된 3색
+   TYPE Noto Serif KR 제목 + Noto Sans KR 본문
+   LAYOUT 제목·결론·핵심 수치 → 큰 그림 → 판정표 → 지표별 절 → 청취 → 방법·한계 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101318);--ink:light-dark(#10131a,#e8eaee);--sub:light-dark(#545b66,#a3aab5);--rule:light-dark(#dde1e6,#2a3038);--panel:light-dark(#f4f6f8,#171b21);--pr:light-dark(#0b4f8a,#7fb2e6);--ca:light-dark(#c1121f,#ff6b6b);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--hl:light-dark(#fff3c4,#3a3216)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"Noto Serif KR",serif;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,44px);margin:0 0 14px}
+h2{font-size:clamp(22px,2.6vw,30px);margin:0 0 12px;color:var(--pr)}
+h3{font-size:18px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--pr)}
+.lede{font-size:17px;color:var(--ink);max-width:78ch}
+.muted{color:var(--sub);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:22px 0 8px}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font:700 clamp(26px,3vw,34px)/1.1 "Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--sub)}
+.kpi.key b{color:var(--ca)}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.fig{position:relative;width:100%}
+.fig svg{display:block;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--sub);margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:6px;vertical-align:-1px}
+.legend i.line{height:3px;border-radius:2px;width:16px;vertical-align:3px}
+.note{background:var(--panel);border-left:3px solid var(--pr);padding:12px 14px;margin:14px 0;font-size:15px;max-width:none}
+.note.warn{border-left-color:var(--ca)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--sub);white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.hi td{background:var(--hl)}
+.verd td:nth-child(3){font-weight:500}
+.bars .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.bars .track{height:16px;background:var(--panel);border-radius:3px}
+.bars .bar{height:100%;border-radius:0 4px 4px 0;background:var(--s1)}
+.bars .bar.base{background:var(--s3)}.bars .bar.dim{background:var(--sub)}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.small{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
+.small .fig{height:190px}
+.small h3{font-size:15px;margin:0 0 4px;font-family:"Noto Sans KR",sans-serif}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.set{border:1px solid var(--rule);border-radius:6px;padding:12px}
+.set h3{margin:0 0 2px;font-size:17px}
+.set .meta{font-size:13px;color:var(--sub);margin-bottom:8px}
+.set .row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center;margin:4px 0;font-size:14px}
+.set audio{width:100%;height:34px}
+.tag{font-size:12px;color:var(--sub)}
+code,.tok{font-family:ui-monospace,Menlo,monospace;font-size:13px;overflow-wrap:anywhere}
+.tok{background:var(--panel);padding:10px 12px;border-radius:4px;display:block;line-height:1.7}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:4px;opacity:0;transition:opacity .1s;z-index:9;max-width:260px}
+svg text{fill:var(--sub);font-size:12px;font-family:"Noto Sans KR",sans-serif}
+svg .lab{fill:var(--ink);font-size:13px}
+svg .axis{stroke:var(--rule)}
+details{margin:10px 0}summary{cursor:pointer;color:var(--pr);min-height:32px}
+ul{margin:0 0 12px;padding-left:20px;max-width:76ch}li{margin:4px 0}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--sub);text-align:left}.bars .row{grid-template-columns:7em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+
+<section class="band"><div class="wrap">
+<h1>모델은 실제 선율 분포에 거의 닿았다. 가사는 아직 조금만 쓴다.</h1>
+<p class="lede">판소리 사설 약 27시간(SOFA 음절 정렬 + ROSVOT 음표)으로 작은 Transformer(4층, 3.5M)를 학습해 평가용 가사마다 선율을 3개씩 만들었다. 숫자 하나를 믿지 않고, <b>실제 노래</b>(위 기준), <b>n-gram</b>과 <b>가사를 가린 모델</b>(아래 기준) 사이에서 생성물이 어디 놓이는지 봤다. 계획서의 샘플링 설정(top-p 0.9)에서는 모델이 n-gram보다도 실제와 멀어 보였는데, 원인은 학습이 아니라 샘플링이었다. 드문 선택(큰 도약·쉼)이 잘려 나간 것이고, 잘라내지 않으면(top-p 1.0) 실제끼리의 거리에 가까워진다.</p>
+<div class="kpis">
+ <div class="kpi"><b id="k1"></b><span>n-gram보다 음절당 이만큼 덜 놀란다(bit/음절, test)</span></div>
+ <div class="kpi key"><b id="k2"></b><span>가사가 준 정보량: 가사를 가린 모델과의 차이(bit/음절)</span></div>
+ <div class="kpi"><b id="k3"></b><span>분포 위치(top-p 1.0): 0 = n-gram, 1 = 실제끼리</span></div>
+ <div class="kpi"><b id="k4"></b><span>문법 위반 · 합성 성공</span></div>
+</div>
+<nav class="nav"><a href="#verdict">판정표</a><a href="#a">A 예측</a><a href="#b">B 분포</a><a href="#c">C 베끼기</a><a href="#d">D 가사 반응</a><a href="#e">E 제어</a><a href="#listen">청취 20세트</a><a href="#data">데이터·토큰</a><a href="#train">학습·wandb</a><a href="#diff">계획서와 다른 점</a><a href="#next">다음 할 일</a></nav>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+ <div>
+  <h2 style="font-size:20px">실제 분포까지의 거리: 샘플링을 덜 자르자 모든 모델이 실제 쪽으로 왔다</h2>
+  <div class="legend"><span><i style="background:var(--s2)"></i>top-p 0.9 (계획서)</span><span><i style="background:var(--s1)"></i>top-p 1.0 (진단)</span><span><i class="line" style="background:var(--ink)"></i>실제끼리(train 표본 대 test)</span></div>
+  <div class="fig" id="hero" style="height:330px"></div>
+  <p class="muted">가로축: 다섯 가지 분포(음절당 음표 수, 음절 길이, 음정 간격, 구의 음역, 쉼 비율)의 JS 거리 평균, 로그 눈금. 왼쪽일수록 실제와 닮았다. test 전체 1,295개 가사 × 3개.</p>
+ </div>
+ <div>
+  <h3 style="margin-top:4px">이 그림 읽는 법</h3>
+  <p>주황 점은 계획서대로 top-p 0.9로 뽑은 것이다. Transformer들(E1·E2·E6)이 n-gram보다 오른쪽, 곧 실제와 더 멀다. 계획서의 판정표대로라면 "모델이 배운 게 없음"이다.</p>
+  <p>그런데 예측 점수(A)에서는 E1이 n-gram보다 음절당 <b id="t1"></b> bit 덜 놀란다. 배웠는데 분포가 틀린 것이다. 그래서 학습은 그대로 두고 샘플링만 top-p 1.0으로 바꿔 다시 뽑았다(파란 점).</p>
+  <p>Transformer들은 실제끼리의 거리(검은 선) 바로 옆으로 왔고, n-gram은 오히려 멀어졌다. top-p 0.9는 확률 낮은 후보를 매 걸음 잘라낸다. 판소리에서는 큰 도약과 쉼이 바로 그런 '드물지만 꼭 나오는' 선택이라, 이것들이 사라지고 같은 음 반복만 늘었다(아래 B).</p>
+  <p class="note">그래서 청취 세트에는 계획서의 4종(실제·E1·E4·n-gram, top-p 0.9)에 E1·E4의 top-p 1.0 판을 더해 6종을 넣었다.</p>
+ </div>
+</div></section>
+
+<section class="band" id="verdict" style="background:var(--panel)"><div class="wrap">
+<h2>아침에 결과 읽는 법: 자동 판정</h2>
+<p>계획서의 판정표를 숫자로 채운 것이다. 판정 칸은 미리 정한 문턱으로 기계가 쓴 말이고, 오른쪽 칸이 그것을 어떻게 읽으면 되는지다.</p>
+<div class="scroll"><table class="verd stack" id="vt"><thead><tr><th>질문</th><th>수치</th><th>자동 판정</th><th>어떻게 읽나</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="a"><div class="wrap grid2">
+<div>
+<h2>A. 처음 보는 노래를 얼마나 잘 예측하나</h2>
+<p><b>음절당 bit</b>는 test 노래의 실제 음표(높이·길이·쉼)를 보여 줬을 때 모델이 음절 하나에 평균 얼마나 '놀랐는지'다. 13 bit면 음절 하나의 음들을 대략 2<sup>13</sup>≈8천 가지 중에서 고르는 셈이다. 낮을수록 좋다. 같은 토큰(v0)끼리만 비교한다.</p>
+<div class="bars" id="abars"></div>
+<p class="muted">아래 네 줄은 비트가 있는 15시간 test(358 발화)에서 잰 값이라 위와 숫자 크기가 다르다. E4(v1, 박 단위)는 담는 정보가 달라(초가 아니라 칸) 이 숫자로 v0과 비교하면 안 된다(계획서의 정정 그대로).</p>
+</div>
+<div>
+<h3>무엇을 알 수 있나</h3>
+<ul>
+<li><b>배웠다.</b> E1 대 n-gram 차이 <span id="t2"></span> bit/음절, 곡 단위 bootstrap 95% 구간 <span id="t3"></span>.</li>
+<li><b>가사는 조금 쓴다.</b> E2(가사 자리만 남기고 내용을 가림)와의 차이는 <span id="t4"></span> bit/음절(95% 구간 <span id="t5"></span>). 0은 아니지만 전체의 1%가 안 된다.</li>
+<li><b>데이터가 병목이다.</b> 25% → 50% → 100%에서 <span id="t6"></span>로 계속 내려가고 평평해질 기미가 없다(E5).</li>
+<li><b>E6</b>(계획서 밖 추가: [Syl] 칸에 그 음절의 자모를 더함)은 E1과 사실상 같다(차이 95% 구간 <span id="t7"></span>). 가사를 '찾아 보는' 수고를 덜어 줘도 점수는 안 오른다. 가사 섞기에는 더 민감해졌다(D).</li>
+<li>E1을 비트 15시간 test에서 재면 같은 15시간으로만 학습한 E3보다 낫다(<span id="t8"></span>). 비트 곡만 고른 것이 아니라 데이터 양이 차이를 만든다.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="b" style="background:var(--panel)"><div class="wrap">
+<h2>B. 분포가 실제와 닮았나: top-p 0.9가 무엇을 잘랐나</h2>
+<p>test 전체에서 다섯 가지 분포를 실제와 겹쳐 그렸다. 검은 선이 실제, 주황이 E1(top-p 0.9), 파랑이 E1(top-p 1.0), 초록이 n-gram(top-p 0.9)이다. 음정 간격과 음역은 절대 음높이가 아니라 차이로 봐서, 창자마다 청이 달라도 비교된다.</p>
+<div class="legend"><span><i class="line" style="background:var(--ink)"></i>실제 test</span><span><i class="line" style="background:var(--s2)"></i>E1 top-p 0.9</span><span><i class="line" style="background:var(--s1)"></i>E1 top-p 1.0</span><span><i class="line" style="background:var(--s3)"></i>n-gram top-p 0.9</span></div>
+<div class="small" id="smalls"></div>
+<div class="note">예: 같은 음 반복(음정 간격 0)이 실제는 <b id="t9"></b>인데 E1(top-p 0.9)은 <b id="t10"></b>다. 구의 음역 중앙값은 실제 약 8반음, E1(0.9) 약 5반음. 쉼 비율 평균은 실제 <b id="t11"></b>, E1(0.9) <b id="t12"></b>, E1(1.0) <b id="t13"></b>. top-p 1.0에서는 다섯 분포가 모두 실제 선과 거의 겹친다.</div>
+<h3>표: JS 거리(0 = 같음, 1 = 완전히 다름)와 짝 지표</h3>
+<p class="muted">PD = 같은 가사의 실제 선율과 음높이 분포 겹침(중앙값 기준 상대 음높이), DD = 음 길이 분포 겹침, MD = 음높이 곡선의 DTW 거리(반음). 실제끼리 행은 train 표본 대 test.</p>
+<div class="scroll"><table id="btab"></table></div>
+<div class="note warn"><b>MD 주의.</b> top-p 1.0으로 바꾸면 분포는 실제에 가까워지는데 MD는 1.07 → 1.30으로 나빠진다. 정답 곡선과의 거리는 '무난하게 평균 근처에 머무는' 선율에 점수를 더 준다. 그래서 MD 하나로 좋고 나쁨을 말하면 안 된다. 계획서가 기준선 세 개 사이의 위치를 보자고 한 이유가 여기서 드러난다.</div>
+</div></section>
+
+<section class="band" id="c"><div class="wrap grid2">
+<div>
+<h2>C. 외웠나: 최장 일치 구간</h2>
+<p>생성 선율을 (음정 간격, 거친 음 길이 6단계)의 줄로 바꾸고, train 전체에서 똑같이 이어지는 가장 긴 조각의 음 개수를 쟀다(접미사 자동자). 실제 test 노래도 같은 방식으로 재서 기준으로 삼는다. 실제보다 훨씬 길면 외운 것이다.</p>
+<div class="scroll"><table id="ctab"></table></div>
+</div>
+<div>
+<h3>읽기</h3>
+<p>모든 시스템이 중앙값 5음, 상위 10% 6음으로 실제 test(4음, 6음)와 같다. 가장 긴 것도 11음이라 실제의 10음과 비슷하다. <b>외운 흔적은 없다.</b> 3.5M 모델, dropout 0.2, ±5반음 조옮김 증강이면 27시간 데이터에서는 아직 모자란 쪽(A의 데이터 곡선)이고 넘치는 쪽이 아니다.</p>
+</div>
+</div></section>
+
+<section class="band" id="d" style="background:var(--panel)"><div class="wrap grid2">
+<div>
+<h2>D. 가사에 반응하나</h2>
+<h3>가사 섞기</h3>
+<p>평가 때 한 발화 안의 음절 순서를 무작위로 섞어 넣고 같은 실제 선율의 NLL을 다시 쟀다. 모델이 가사를 쓰면 나빠져야 한다.</p>
+<div class="scroll"><table id="dtab"></table></div>
+</div>
+<div>
+<h3>구 끝 음절 늘이기</h3>
+<p>발화 마지막 음절 길이 ÷ 그 발화 음절 길이 중앙값의 로그(0이면 같은 길이). 실제 판소리는 구 끝을 끈다.</p>
+<div class="bars" id="fbars"></div>
+<p>섞기 효과는 E1에서 <span id="t14"></span> bit/음절로 작지만 확실하고(E2는 정의상 0), [Syl]에 음절 내용을 붙인 E6에서 두 배가 넘는다. 데이터를 줄이면(E5a·E5b) 거의 0이라, 가사를 쓰는 능력은 데이터가 많아야 생긴다. 구 끝 늘이기는 Transformer가 실제(0.21)와 비슷하고(top-p 1.0에서 0.23), n-gram은 0.99로 과하다. 끝이 어디인지 모르니 끝 음절을 마구 끈다.</p>
+</div>
+</div></section>
+
+<section class="band" id="e"><div class="wrap grid2">
+<div>
+<h2>E. 박·빠르기를 바꿔 주면 따라가나 (v1, E4)</h2>
+<p>test 200개 가사에 같은 모델로 Div(2분할·3분할)와 Tempo(50·70·100 BPM)만 바꿔 넣고 1개씩 만들었다.</p>
+<div class="scroll"><table id="etab"></table></div>
+<p class="muted">박당 음절 '실제'는 train의 같은 Div·비슷한 빠르기 발화 평균. Sub는 첫 음절만 자유롭고 나머지는 앞 길이 합으로 정해지므로, 아래 위치 분포는 모델이 고른 음 길이의 결과다.</p>
+</div>
+<div>
+<h3>음절이 박 안 어디서 시작하나 (Tempo 70)</h3>
+<div class="legend"><span><i style="background:var(--ink)"></i>실제 train</span><span><i style="background:var(--s1)"></i>E4 생성</span></div>
+<div id="subbars"></div>
+<p><b>Div는 따른다.</b> 3분할을 주면 ⅓·⅔ 자리 시작이 약 20%로 늘고 ½ 자리는 7%로 준다. 실제 3분할 곡(⅓·⅔ 약 20%, ½ 7%)과 거의 같다. <b>빠르기는 방향만 맞다.</b> 빠를수록 박당 음절이 줄지만(3.0 → 1.7) 실제(2.0 → 1.3)보다 폭이 크다. 모델은 음절당 초(0.40~0.47초)를 거의 고정해 두고 칸 수를 맞추는 쪽에 가깝다.</p>
+</div>
+</div></section>
+
+<section class="band" id="listen" style="background:var(--panel)"><div class="wrap">
+<h2>청취 20세트: 같은 가사, 같은 창자 음색</h2>
+<p>비트가 있는 test 발화에서 곡이 고루 섞이게 20개를 골랐다. 실제 MIDI도 DiffSinger를 거치게 해서 합성기 음질 차이가 비교에 섞이지 않는다. 음소 길이는 variance 모델이 음표 길이에서 예측한다(pansori_var_sofar의 predict_dur가 켜져 있음을 확인). 모델에는 조성·창자 조건이 없어 생성 선율은 엉뚱한 음역에 놓일 수 있으므로, 합성 전에 실제 선율의 중앙 음높이에 맞춰 반음 단위로 옮겼다(옮긴 양을 각 줄에 표시).</p>
+<p class="muted">E4는 박 단위로 만든 뒤 Tempo 토큰의 고정 빠르기로 초로 바꿨다. madmom이 빠른 맥박(150~176 BPM)을 잡은 곡은 E4가 더 잘게 쪼개진 리듬으로 들릴 수 있다. test 분할에 든 창자가 김연수·안숙선·정정렬·이일주 넷뿐이라 세트도 이 넷이다. 모든 소리는 합성음이다.</p>
+<div class="sets" id="sets"></div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2>데이터·분할·토큰: 밤새 돌리기 전에 확인한 것</h2>
+<div class="grid2">
+<div>
+<h3>00. 데이터와 분할</h3>
+<p id="datap"></p>
+<p><b>사설 기준 분할.</b> 같은 사설을 다른 창자가 부른 곡이 train과 test에 갈리면 답을 외운 것처럼 보인다. 곡마다 음절 4-gram을 모아 두 곡의 겹침(작은 쪽 기준)이 15% 이상이거나 대목 제목이 같으면 한 묶음으로 합치고, 묶음 단위로 시간 기준 90/5/5로 나눴다. <span id="splitp"></span></p>
+<h3>비트 품질 검사</h3>
+<p>곡마다 음절 시작이 박 사이 어디에 떨어지는지 봤다. 처음 그대로 재면 385곡 중 1곡만 통과했다. 음절 시작이 박(0)이 아니라 박 직전(약 0.92)에 몰려 있었기 때문이다. 창자가 북(madmom이 잡는 박)보다 조금 앞서 들어간다. 그래서 곡마다 이 어긋남을 원형 평균으로 재서 빼고 판정했다. 위상을 맞추면 무작위 위상도 그럴듯해 보이므로, 무작위 모의실험의 99%점(≈ 3/√음절 수)과 효과 크기 0.25를 둘 다 넘어야 통과시켰다.</p>
+<div class="legend"><span><i style="background:var(--s1)"></i>2분할로 판정</span><span><i style="background:var(--s2)"></i>3분할로 판정</span><span><i style="background:var(--sub)"></i>제외</span></div>
+<div class="small" id="beatfig"></div>
+<p id="beatp" class="muted"></p>
+</div>
+<div>
+<h3>01. 토큰 예시 (test 아닌 첫 발화)</h3>
+<p class="muted">v0 (초 단위, 길이는 로그 간격 48단계)</p>
+<span class="tok" id="ex0"></span>
+<p class="muted" style="margin-top:10px">v1 (박 단위: Div, Tempo, 음절마다 Sub)</p>
+<span class="tok" id="ex1"></span>
+<h3>역변환 검증</h3>
+<p>토큰 → 이벤트 → 토큰이 그대로 돌아오는지 모든 발화에서 확인했고 실패는 v0·v1 모두 0이다. 양자화 오차는 아래와 같다.</p>
+<div class="scroll"><table id="rtab"></table></div>
+<p class="muted">v1의 칸 크기: 계획서대로 소박 하나 = 1칸이면 음표의 18%가 길이 0이 되어 사라지고(시김새), 음절 시작 오차 상위 10%가 0.4초를 넘는다. 소박 하나를 4칸으로 쪼개면 99.2%가 남고 오차는 43 ms(박 라벨 정밀도 수준). 그래서 4칸을 썼다. Sub는 '박 안 몇째 칸'(Div 2면 0~7, 3이면 0~11)이 된다.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="train" style="background:var(--panel)"><div class="wrap">
+<h2>학습과 wandb</h2>
+<p>decoder-only Transformer 4층, hidden 256, 4 heads, dropout 0.2, 파라미터 3.52M. 입력은 토큰 임베딩 + (가사 칸이면) 초성·중성·종성 임베딩 합이라 처음 보는 음절도 들어간다. 학습 때 곡 전체를 ±5반음 안에서 무작위로 옮긴다. AdamW lr 1e-3, warmup 300, 코사인, 배치 8천 토큰, val 손실이 10 epoch 안 좋아지면 멈춤. 30시간이 토큰 106만 개(계획서 추정 "수십만~100만")였고, 한 실험이 RTX 4090에서 1~3분이라 일곱 개 전부 20분 안에 끝났다. 학습 전 점검: 발화 10개 암기 300 step에서 손실 6.3 → 0.0006(E1·E4 통과).</p>
+<div class="scroll"><table id="ttab"></table></div>
+</div></section>
+
+<section class="band" id="diff"><div class="wrap grid2">
+<div>
+<h2>계획서와 다르게 한 것</h2>
+<ul>
+<li><b>v1 칸 크기</b>: 소박 = 4칸(위 역변환 표). 계획서의 1칸은 시김새를 지운다.</li>
+<li><b>비트 검사</b>: 곡별 위상 보정과 무작위 기준을 넣었다. 없으면 1곡만 통과한다.</li>
+<li><b>E2 '가사 없이'</b>: 가사 칸을 지우지 않고 내용만 가렸다(음절 수는 앎). 생성 때 음절 수는 문법으로 어차피 강제되므로, 이래야 E1−E2가 순수하게 '가사 내용'의 정보량이 된다.</li>
+<li><b>Sub 문법</b>: 계획서는 'Div 범위 안'만 강제했지만, 둘째 음절부터는 앞 길이 합으로 위치가 정해지므로 그 값으로 강제했다(모순된 Sub가 안 나오게).</li>
+<li><b>추가 실험</b>: E6([Syl]에 음절 자모), top-p 1.0 진단 생성(E0·E1·E2·E3·E4·E6)과 청취 2종. 학습은 그대로이고 샘플링 한 가지만 바꿨다.</li>
+<li><b>숨(AP)</b>: melody_data에는 숨 표시가 없어, 음표 사이 틈의 절반 이상을 SOFA의 AP가 덮으면 [AP], 아니면 [Rest]로 했다. 발화 끝 틈은 AP일 때만 남겼다.</li>
+<li><b>데이터</b>: bind_notes qc 통과만 쓰면 15.2h라, 계획서의 '30시간'에 맞춰 음절↔음표 묶기가 된 발화 전부(27.25h)를 썼다(config data.rows).</li>
+</ul>
+</div>
+<div>
+<h3>한계</h3>
+<ul>
+<li>가사는 Whisper 받아쓰기라 창본과 다르고 틀린 음절이 섞여 있다. '가사를 조금만 쓴다'의 일부는 이것 때문일 수 있다.</li>
+<li>madmom 박은 맥박 층이 곡마다 다를 수 있다(150 BPM 넘는 곡이 많음). Div 판정과 Tempo 토큰은 그 맥박 기준이다.</li>
+<li>모델에 조성·창자 조건이 없어 절대 음높이는 맞히지 못한다. 그래서 분포는 간격·음역으로, 합성은 음역을 맞춘 뒤 비교했다.</li>
+<li>학습 seed는 하나다. 앞선 llm 실험에서 seed만 바꿔도 지표가 흔들렸으니, 작은 차이(E3 대 E4 분포)는 읽지 않는다.</li>
+<li>E4 대 E3은 분포 차이가 실제끼리의 거리보다 작다. 박 정보의 득실은 청취로 판단해야 한다.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="next" style="background:var(--panel)"><div class="wrap">
+<h2>다음 할 일</h2>
+<ul>
+<li><b>기본 샘플링을 바꾼다.</b> top-p 0.9 → 1.0(또는 0.97~0.99 스윕, 온도 함께). 학습 없이 바로 되는 일이다.</li>
+<li><b>데이터를 늘린다.</b> E5 곡선이 계속 내려간다. 정렬 실패 1,707발화 회수, JBG 곡 정렬이 후보다.</li>
+<li><b>가사 쪽 신호를 키운다.</b> 섞기 효과가 데이터와 함께 커지므로 데이터가 먼저다. 그다음 E6처럼 음절을 [Syl]에 붙이는 방식 + 사람이 고친 가사로 다시 본다.</li>
+<li><b>E4 대 E3은 청취로.</b> 20세트를 들어 보고 박 쪽이 낫게 들리면 주기·위상 추정(v2)으로 간다.</li>
+<li>창자·조성 조건(음역 토큰)을 넣으면 합성 전 음역 맞추기가 필요 없어진다.</li>
+</ul>
+<p class="muted">코드: <code>tools/l2mtx/</code> (브랜치 remitok, 미커밋) · 산출물: <code>~/Desktop/Pansori_Data/l2m/l2mtx_v1/</code> · 다시 돌리기: <code>bash tools/l2mtx/run_night.sh</code></p>
+</div></section>
+
+<script>
+{
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f = (x, n = 3) => (x == null || Number.isNaN(x)) ? '–' : Number(x).toFixed(n);
+const tip = $('tip');
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.opacity = 1; const w = tip.offsetWidth; let x = e.clientX + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; };
+const hideTip = () => { tip.style.opacity = 0; };
+const meanJS = r => { const v = Object.values(r.js); return v.reduce((a, b) => a + b, 0) / v.length; };
+const A = D.A, Ball = D.B.all, Bbeat = D.B.beat;
+
+// 핵심 수치
+$('k1').textContent = (A.E0.bits_per_syl - A.E1.bits_per_syl).toFixed(2);
+$('k2').textContent = (A.E2.bits_per_syl - A.E1.bits_per_syl).toFixed(2);
+const ref = meanJS(Ball['real(train 표본)']);
+const pos = (meanJS(Ball.E0_p1) - meanJS(Ball.E1_p1)) / (meanJS(Ball.E0_p1) - ref);
+$('k3').textContent = pos.toFixed(2);
+const nsyn = D.sets.reduce((a, s) => a + Object.keys(s.sys).length, 0);
+$('k4').textContent = '0 · ' + nsyn + '/' + nsyn;
+$('t1').textContent = (A.E0.bits_per_syl - A.E1.bits_per_syl).toFixed(2);
+$('t2').textContent = (A.E0.bits_per_syl - A.E1.bits_per_syl).toFixed(2);
+$('t3').textContent = A.E0_minus_E1_ci95.join('~');
+$('t4').textContent = (A.E2.bits_per_syl - A.E1.bits_per_syl).toFixed(3);
+$('t5').textContent = A.E2_minus_E1_ci95.join('~');
+$('t6').textContent = ['E5a', 'E5b', 'E1'].map(k => A[k].bits_per_syl.toFixed(2)).join(' → ');
+$('t7').textContent = A.E1_minus_E6_ci95.join('~');
+$('t8').textContent = A['E1@beat'].bits_per_syl.toFixed(2) + ' 대 ' + A.E3.bits_per_syl.toFixed(2) + ', 차이 95% 구간 ' + A.E1beat_minus_E3_ci95.join('~');
+$('t14').textContent = '+' + D.D.shuffle.E1.delta_bits_per_syl.toFixed(3);
+
+// 아령 그림
+const heroRows = [['E0', 'n-gram (E0)'], ['E2', 'E2 가사 가림'], ['E1', 'E1 주 모델'], ['E6', 'E6 +음절'], ['E5b', 'E5b 데이터 50%'], ['E5a', 'E5a 데이터 25%']];
+const hero = $('hero');
+const drawHero = () => {
+  const W = hero.clientWidth, H = hero.clientHeight, L = W < 520 ? 104 : 128, R = 16, T = 10, Bm = 34;
+  const lo = Math.log10(0.002), hi = Math.log10(0.1);
+  const x = v => L + (Math.log10(v) - lo) / (hi - lo) * (W - L - R);
+  const rh = (H - T - Bm) / heroRows.length;
+  let s = '';
+  for (const t of [0.002, 0.005, 0.01, 0.02, 0.05, 0.1]) s += `<line class="axis" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - Bm}"/><text x="${x(t)}" y="${H - Bm + 16}" text-anchor="middle">${t}</text>`;
+  s += `<line x1="${x(ref)}" x2="${x(ref)}" y1="${T}" y2="${H - Bm}" stroke="var(--ink)" stroke-width="2"/><text class="lab" x="${x(ref) + 5}" y="${H - Bm - 6}">실제끼리 ${ref.toFixed(4)}</text>`;
+  heroRows.forEach(([k, name], i) => {
+    const y = T + rh * (i + 0.5), a = Ball[k], b = Ball[k + '_p1'];
+    s += `<text class="lab" x="${L - 10}" y="${y + 4}" text-anchor="end">${esc(name)}</text>`;
+    if (a && b) s += `<line x1="${x(meanJS(a))}" x2="${x(meanJS(b))}" y1="${y}" y2="${y}" stroke="var(--sub)" stroke-width="2"/>`;
+    if (a) s += `<circle data-k="${k}" data-p="0.9" cx="${x(meanJS(a))}" cy="${y}" r="7" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>`;
+    if (b) s += `<circle data-k="${k}_p1" data-p="1.0" cx="${x(meanJS(b))}" cy="${y}" r="7" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"/>`;
+  });
+  hero.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="시스템별 평균 JS 거리">${s}</svg>`;
+  hero.querySelectorAll('circle').forEach(c => {
+    const r = Ball[c.dataset.k];
+    c.addEventListener('mousemove', e => showTip(e, `<b>${esc(c.dataset.k)}</b> · top-p ${c.dataset.p}<br>평균 JS ${meanJS(r).toFixed(4)}<br>` + Object.entries(r.js).map(([k, v]) => `${k} ${v.toFixed(3)}`).join('<br>')));
+    c.addEventListener('mouseleave', hideTip);
+  });
+};
+const roHero = new ResizeObserver(drawHero); roHero.observe(hero);
+
+// 판정표
+const readHow = [
+  '계획서 설정(0.9)에서는 n-gram보다 멀다. 그러나 A에서 n-gram을 크게 이기므로 학습 문제가 아니다. 다음 줄(1.0)이 진짜 위치다.',
+  '샘플링만 바꾸면 실제끼리 거리에 가깝다. 정렬·토큰화를 다시 볼 이유는 없다.',
+  '0보다 확실히 크지만 작다. 가사 입력 방식보다 데이터 양(E5)과 가사 품질(Whisper)이 먼저 의심된다.',
+  '외우지 않았다. 모델 축소·dropout 증가는 필요 없다.',
+  '0.9에서는 둘 다 꼬리가 잘려 비교가 흐리다.',
+  '실제끼리 거리 안쪽의 차이라 분포로는 같다. 청취 세트로 판단한다.',
+  '데이터가 병목이다. 정렬 데이터를 늘리는 것이 가장 확실한 다음 수다.'];
+$('vt').querySelector('tbody').innerHTML = D.verdicts.map((v, i) => `<tr><td data-l="질문">${esc(v[0])}</td><td data-l="수치">${esc(v[1])}</td><td data-l="자동 판정">${esc(v[2])}</td><td data-l="읽기">${esc(readHow[i] || '')}</td></tr>`).join('');
+
+// A 막대
+const aRows = [['E0', 'n-gram (E0)', 'base'], ['E5a', 'E5a 25%'], ['E5b', 'E5b 50%'], ['E1', 'E1 100%'], ['E2', 'E2 가사 가림', 'dim'], ['E6', 'E6 +음절'],
+  ['E0beat', '비트 test: n-gram', 'base'], ['E3', '비트 test: E3'], ['E1@beat', '비트 test: E1'], ['E4', '비트 test: E4 (v1)', 'dim']];
+const amax = Math.max(...aRows.map(r => A[r[0]].bits_per_syl));
+$('abars').innerHTML = aRows.map(([k, n, c]) => `<div class="row"><span>${esc(n)}</span><div class="track"><div class="bar ${c || ''}" style="width:${(A[k].bits_per_syl / amax * 100).toFixed(1)}%"></div></div><span class="v">${A[k].bits_per_syl.toFixed(2)}</span></div>`).join('');
+
+// B 작은 그림
+const FK = {npsyl: '음절당 음표 수', syldur: '음절 길이(초, 로그)', interval: '음정 간격(반음)', range: '구의 음역(반음)', restfrac: '쉼 비율'};
+const series = [['real(test)', 'var(--ink)', '실제'], ['E1', 'var(--s2)', 'E1 0.9'], ['E1_p1', 'var(--s1)', 'E1 1.0'], ['E0', 'var(--s3)', 'n-gram 0.9']];
+const HA = D.hists.all, bins = D.hists.bins;
+$('smalls').innerHTML = Object.keys(FK).map(k => `<div><h3>${FK[k]}</h3><div class="fig" id="sm_${k}"></div></div>`).join('');
+const norm = h => { const s = h.reduce((a, b) => a + b, 0) || 1; return h.map(v => v / s); };
+const drawSmall = k => {
+  const el = $('sm_' + k), W = el.clientWidth, H = el.clientHeight, L = 8, R = 8, T = 8, Bm = 22;
+  const e = bins[k], c = e.slice(0, -1).map((v, i) => k === 'syldur' ? Math.sqrt(v * e[i + 1]) : (v + e[i + 1]) / 2);
+  const lx = k === 'syldur' ? Math.log : (v => v);
+  const x0 = lx(c[0]), x1 = lx(c[c.length - 1]);
+  const ys = series.map(([s]) => norm(HA[s][k]));
+  const ymax = Math.max(...ys.flat()) * 1.05;
+  const X = v => L + (lx(v) - x0) / (x1 - x0) * (W - L - R), Y = v => H - Bm - v / ymax * (H - Bm - T);
+  let s = `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - Bm}" y2="${H - Bm}"/>`;
+  const ticks = {npsyl: [1, 4, 8, 12], syldur: [0.1, 0.3, 1, 3], interval: [-12, -6, 0, 6, 12], range: [0, 8, 16, 24], restfrac: [0, 0.2, 0.4, 0.6]}[k];
+  for (const t of ticks) s += `<text x="${Math.min(W - 10, Math.max(10, X(t)))}" y="${H - 6}" text-anchor="middle">${t}</text>`;
+  ys.forEach((y, i) => { s += `<polyline fill="none" stroke="${series[i][1]}" stroke-width="${i ? 1.8 : 2.4}" points="${y.map((v, j) => X(c[j]).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`; });
+  s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - Bm - T}" fill="transparent" class="hit"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${FK[k]} 분포">${s}</svg>`;
+  el.querySelector('.hit').addEventListener('mousemove', ev => {
+    const r = el.getBoundingClientRect(), px = ev.clientX - r.left;
+    let j = 0, best = 1e9; c.forEach((v, i) => { const d = Math.abs(X(v) - px); if (d < best) { best = d; j = i; } });
+    showTip(ev, `<b>${FK[k]} ≈ ${k === 'restfrac' || k === 'syldur' ? c[j].toFixed(2) : Math.round(c[j])}</b><br>` + series.map((sr, i) => `${sr[2]} ${(ys[i][j] * 100).toFixed(1)}%`).join('<br>'));
+  });
+  el.querySelector('.hit').addEventListener('mouseleave', hideTip);
+};
+const roSmall = new ResizeObserver(() => Object.keys(FK).forEach(drawSmall));
+Object.keys(FK).forEach(k => roSmall.observe($('sm_' + k)));
+const pct0 = s => (norm(HA[s].interval)[12] * 100).toFixed(1) + '%';
+$('t9').textContent = pct0('real(test)'); $('t10').textContent = pct0('E1');
+$('t11').textContent = Ball['real(test)'].restfrac.toFixed(3); $('t12').textContent = Ball.E1.restfrac.toFixed(3); $('t13').textContent = Ball.E1_p1.restfrac.toFixed(3);
+
+// B 표
+const bRows = [['real(train 표본)', '실제끼리'], ['E0', 'n-gram 0.9'], ['E0_p1', 'n-gram 1.0'], ['E1', 'E1 0.9'], ['E1_p1', 'E1 1.0'], ['E2', 'E2 0.9'], ['E2_p1', 'E2 1.0'], ['E6', 'E6 0.9'], ['E6_p1', 'E6 1.0'], ['E5a', 'E5a 0.9'], ['E5b', 'E5b 0.9']];
+const bTable = (B, rows) => `<thead><tr><th>시스템</th>${Object.keys(FK).map(k => `<th class="n">${FK[k].replace('(초, 로그)', '').replace('(반음)', '')}</th>`).join('')}<th class="n">평균</th><th class="n">PD↑</th><th class="n">DD↑</th><th class="n">MD↓</th><th class="n">음표/음절</th><th class="n">쉼 비율</th></tr></thead><tbody>` +
+  rows.filter(r => B[r[0]]).map(([k, n]) => { const r = B[k], p = r.pair || {}; return `<tr class="${k === 'E1_p1' ? 'hi' : ''}"><td>${esc(n)}</td>${Object.keys(FK).map(f2 => `<td class="n">${f(r.js[f2])}</td>`).join('')}<td class="n">${f(meanJS(r), 4)}</td><td class="n">${f(p.PD)}</td><td class="n">${f(p.DD)}</td><td class="n">${f(p.MD, 2)}</td><td class="n">${f(r.notes_per_syl, 2)}</td><td class="n">${f(r.restfrac)}</td></tr>`; }).join('') + '</tbody>';
+$('btab').innerHTML = bTable(Ball, [['real(test)', '실제 test(기준)'], ...bRows]);
+$('btab').parentElement.insertAdjacentHTML('afterend', '<h3>비트 15시간 test (E3 대 E4)</h3><div class="scroll"><table>' + bTable(Bbeat, [['real(train 표본)', '실제끼리'], ['E0', 'n-gram 0.9'], ['E1', 'E1 0.9'], ['E1_p1', 'E1 1.0'], ['E3', 'E3 0.9'], ['E3_p1', 'E3 1.0'], ['E4', 'E4 0.9'], ['E4_p1', 'E4 1.0']]) + '</table></div>');
+
+// C 표
+const cRows = [['real(test)', '실제 test'], ['E0', 'n-gram 0.9'], ['E1', 'E1 0.9'], ['E1_p1', 'E1 1.0'], ['E2', 'E2 0.9'], ['E6', 'E6 0.9'], ['E5a', 'E5a 0.9']];
+$('ctab').innerHTML = '<thead><tr><th>시스템</th><th class="n">중앙값</th><th class="n">상위 10%</th><th class="n">최대</th><th class="n">16음 이상</th></tr></thead><tbody>' +
+  cRows.filter(r => Ball[r[0]] && Ball[r[0]].copy).map(([k, n]) => { const c = Ball[k].copy; return `<tr><td>${n}</td><td class="n">${c.median}</td><td class="n">${c.p90}</td><td class="n">${c.max}</td><td class="n">${(c.frac_ge16 * 100).toFixed(1)}%</td></tr>`; }).join('') + '</tbody>';
+
+// D
+const sh = D.D.shuffle;
+$('dtab').innerHTML = '<thead><tr><th>시스템</th><th class="n">원래</th><th class="n">섞은 뒤</th><th class="n">증가</th><th class="n">95% 구간</th></tr></thead><tbody>' +
+  ['E1', 'E2', 'E6', 'E5a', 'E5b', 'E3', 'E4'].filter(k => sh[k]).map(k => `<tr class="${k === 'E6' ? 'hi' : ''}"><td>${k}</td><td class="n">${(sh[k].bits_per_syl - sh[k].delta_bits_per_syl).toFixed(3)}</td><td class="n">${sh[k].bits_per_syl.toFixed(3)}</td><td class="n">+${sh[k].delta_bits_per_syl.toFixed(3)}</td><td class="n">${sh[k].ci95.join('~')}</td></tr>`).join('') + '</tbody>';
+const fRows = [['real(test)', '실제 test'], ['E0', 'n-gram 0.9'], ['E1', 'E1 0.9'], ['E1_p1', 'E1 1.0'], ['E2_p1', 'E2 1.0'], ['E6_p1', 'E6 1.0']];
+const fmax = Math.max(...fRows.map(r => Ball[r[0]].final_len));
+$('fbars').innerHTML = fRows.map(([k, n]) => `<div class="row"><span>${n}</span><div class="track"><div class="bar ${k === 'real(test)' ? 'dim' : k === 'E0' ? 'base' : ''}" style="width:${(Ball[k].final_len / fmax * 100).toFixed(1)}%"></div></div><span class="v">${Ball[k].final_len.toFixed(2)}</span></div>`).join('');
+
+// E 표
+const realE = {}; for (const r of D.E.real) realE[r.div + '_' + r.tempo_tok] = r.syl_per_beat;
+$('etab').innerHTML = '<thead><tr><th class="n">Div</th><th class="n">BPM</th><th class="n">박당 음절</th><th class="n">실제</th><th class="n">음절당 초</th><th class="n">정박</th><th class="n">½박</th><th class="n">⅓·⅔박</th></tr></thead><tbody>' +
+  D.E.control.map(r => `<tr><td class="n">${r.div}</td><td class="n">${r.bpm}</td><td class="n">${r.syl_per_beat.toFixed(2)}</td><td class="n">${f(realE[r.div + '_' + r.tempo_tok], 2)}</td><td class="n">${r.sec_per_syl.toFixed(2)}</td><td class="n">${(r.onbeat_frac * 100).toFixed(0)}%</td><td class="n">${(r.half_frac * 100).toFixed(0)}%</td><td class="n">${(r.third_frac * 100).toFixed(0)}%</td></tr>`).join('') + '</tbody>';
+const subOf = (dist, d) => { const out = {'정박 0': 0, '½': 0, '⅓·⅔': 0, '그 밖': 0}; for (const [k, v] of Object.entries(dist)) { const x = +k; if (Math.abs(x) < 1e-3) out['정박 0'] += v; else if (Math.abs(x - 0.5) < 1e-3) out['½'] += v; else if (d === 3 && (Math.abs(x - 1 / 3) < 2e-3 || Math.abs(x - 2 / 3) < 2e-3)) out['⅓·⅔'] += v; else out['그 밖'] += v; } return out; };
+let sb = '';
+for (const d of [2, 3]) {
+  const gen = D.E.control.find(r => r.div === d && r.tempo_tok === 14);
+  const rs = subOf(D.E.real_sub[String(d)], d), gs = subOf(gen.sub_dist, d);
+  sb += `<p style="margin:10px 0 2px"><b>${d}분할</b></p><div class="bars">` + Object.keys(rs).filter(k => !(d === 2 && k === '⅓·⅔')).map(k =>
+    `<div class="row"><span>${k}</span><div><div class="track" style="height:9px;margin-bottom:2px"><div class="bar dim" style="width:${Math.min(100, rs[k] * 200).toFixed(1)}%;background:var(--ink)"></div></div><div class="track" style="height:9px"><div class="bar" style="width:${Math.min(100, gs[k] * 200).toFixed(1)}%"></div></div></div><span class="v">${(rs[k] * 100).toFixed(0)} · ${(gs[k] * 100).toFixed(0)}%</span></div>`).join('') + '</div>';
+}
+$('subbars').innerHTML = sb + '<p class="muted">숫자: 실제 · 생성. 막대는 50%에서 꽉 찬다(그 밖은 잘림).</p>';
+
+// 청취
+const SN = {real: '실제 MIDI', E1: 'E1 (0.9)', E4: 'E4 박 (0.9)', E0: 'n-gram', E1_p1: 'E1 (1.0)', E4_p1: 'E4 박 (1.0)'};
+$('sets').innerHTML = D.sets.map(s => `<div class="set"><h3>${s.idx + 1}. ${esc(s.lyrics)}</h3><div class="meta">${esc(s.spk)} · ${esc(s.song.replace(/_/g, ' '))} · ${s.div}분할 ${Math.round(s.bpm)} BPM</div>` +
+  Object.keys(SN).filter(k => s.sys[k]).map(k => { const v = s.sys[k]; return `<div class="row"><span>${SN[k]}<br><span class="tag">${v.notes}음${k === 'real' ? '' : ' · ' + (v.shift > 0 ? '+' : '') + v.shift + '반음'}</span></span><audio controls preload="none" src="${esc(v.src)}"></audio></div>`; }).join('') + '</div>').join('');
+document.addEventListener('play', e => { document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); }); }, true);
+
+// 데이터
+const C = D.check, S = D.split, BR = D.beatrep;
+$('datap').textContent = `melody_data ${C.funnel.rows.toLocaleString()}발화 중 음절↔음표 묶기가 된 ${C.utts.toLocaleString()}발화(${C.hours}시간, ${C.songs}곡)를 썼다. 음절 ${C.syllables.toLocaleString()}개, 음표 ${C.notes.toLocaleString()}개(음절당 ${C.notes_per_syl}), 쉼 ${C.rests.toLocaleString()}개, 숨 ${C.aps.toLocaleString()}개. 버린 것: 묶기 실패 ${C.funnel['drop: 음표가 음절보다 적음(묶기 실패)']}발화.`;
+$('splitp').textContent = `${S.n_songs}곡이 ${S.n_groups}묶음이 됐고(가사 겹침 합침 ${S.merges.lyrics || 0}번, 제목 합침 ${S.merges.title || 0}번), 발화 수는 train ${C.split_utts.train.toLocaleString()} · val ${C.split_utts.val.toLocaleString()} · test ${C.split_utts.test.toLocaleString()}. 누수 점검: test 음절 8-gram 중 train에도 있는 것 ${(C.leak.test['8gram_in_train_frac'] * 100).toFixed(2)}%, train과 가사가 통째로 같은 test 발화 ${C.leak.test['same_text_as_train(>=4syl)']}개(흔한 탄식구 등).`;
+$('beatp').textContent = `통과 ${BR.songs_kept}/${BR.songs_total}곡(2분할 ${BR.div_counts['2']}, 3분할 ${BR.div_counts['3']}), ${BR.hours_kept}시간. 판정: 박 격자에 안 몰림 ${BR.reasons['박 격자에 안 몰림']}곡, 음절 시작이 적음 ${BR.reasons['음절 시작이 적음']}곡. 회색 점선: 위상 보정 전 평균(박 직전 0.92 근처 봉우리).`;
+const bf = $('beatfig');
+bf.innerHTML = [['2', '2분할로 판정', 'var(--s1)'], ['3', '3분할로 판정', 'var(--s2)'], ['x', '제외', 'var(--sub)']].map(([k, n]) => `<div><h3>${n} (${D.beat[k].n}곡)</h3><div class="fig" id="bf_${k}" style="height:150px"></div></div>`).join('');
+const drawBeat = (k, col) => {
+  const el = $('bf_' + k), W = el.clientWidth, H = el.clientHeight, T = 6, Bm = 20, b = D.beat[k];
+  if (!b.shifted.length) return;
+  const ymax = Math.max(...b.shifted, ...b.raw) * 1.05, bw = W / 24;
+  let s = '';
+  b.shifted.forEach((v, i) => { const h = v / ymax * (H - T - Bm); s += `<rect x="${i * bw + 1}" y="${H - Bm - h}" width="${bw - 2}" height="${h}" rx="2" fill="${col}"><title>${(i / 24).toFixed(2)}–${((i + 1) / 24).toFixed(2)}: ${(v * 100).toFixed(1)}%</title></rect>`; });
+  s += `<polyline fill="none" stroke="var(--sub)" stroke-dasharray="3 3" stroke-width="1.5" points="${b.raw.map((v, i) => ((i + 0.5) * bw).toFixed(1) + ',' + (H - Bm - v / ymax * (H - T - Bm)).toFixed(1)).join(' ')}"/>`;
+  for (const [t, lab] of [[0, '0'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [1, '1']]) s += `<text x="${Math.min(W - 6, Math.max(6, t * W))}" y="${H - 5}" text-anchor="middle">${lab}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+};
+const roBeat = new ResizeObserver(() => { drawBeat('2', 'var(--s1)'); drawBeat('3', 'var(--s2)'); drawBeat('x', 'var(--sub)'); });
+['2', '3', 'x'].forEach(k => roBeat.observe($('bf_' + k)));
+$('ex0').textContent = D.tok.ex0 + ' …';
+$('ex1').textContent = D.tok.ex1 + ' …';
+const sc = D.tok.scan, v0 = D.tok.v0;
+$('rtab').innerHTML = '<thead><tr><th>설정</th><th class="n">음표 남음</th><th class="n">음절 시작 오차 중앙</th><th class="n">상위 10%</th><th class="n">실패</th></tr></thead><tbody>' +
+  `<tr><td>v0 (초, 로그 48칸)</td><td class="n">100%</td><td class="n">${(v0.onset_err_s.p50 * 1000).toFixed(0)} ms</td><td class="n">${(v0.onset_err_s.p90 * 1000).toFixed(0)} ms</td><td class="n">${v0.roundtrip_fail}</td></tr>` +
+  Object.entries(sc).map(([t, r]) => `<tr class="${t === '4' ? 'hi' : ''}"><td>v1 소박 = ${t}칸${t === '1' ? ' (계획서)' : t === '4' ? ' (사용)' : ''}</td><td class="n">${(r.notes_kept_frac * 100).toFixed(1)}%</td><td class="n">${r.syl_onset_err_ms.p50} ms</td><td class="n">${r.syl_onset_err_ms.p90} ms</td><td class="n">${r.roundtrip_fail}</td></tr>`).join('') + '</tbody>';
+
+// 학습 표
+const EN = {E1: '주 모델', E2: '가사 가림', E3: '비트 곡만(v0)', E4: '박 토큰(v1)', E5a: '데이터 25%', E5b: '데이터 50%', E6: '+음절 내용'};
+$('ttab').innerHTML = '<thead><tr><th>실험</th><th>바꾼 것</th><th>토큰</th><th class="n">train 발화</th><th class="n">train 토큰</th><th class="n">epoch</th><th class="n">best val nats/토큰</th><th class="n">분</th><th>wandb</th></tr></thead><tbody>' +
+  Object.entries(D.runs).map(([k, r]) => `<tr><td>${k}</td><td>${EN[k] || ''}</td><td>${r.tok}</td><td class="n">${r.train_utts.toLocaleString()}</td><td class="n">${r.train_tokens.toLocaleString()}</td><td class="n">${r.epochs}</td><td class="n">${r.best.toFixed(4)}</td><td class="n">${r.minutes}</td><td><a href="${esc(r.wandb)}">${esc(r.wandb.split('/').pop())}</a></td></tr>`).join('') + '</tbody>';
+}
+</script>
+</body>
+</html>

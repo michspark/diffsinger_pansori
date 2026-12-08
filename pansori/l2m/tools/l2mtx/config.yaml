@@ -1,0 +1,106 @@
+# l2mtx: 가사 → 선율(MIDI) 작은 Transformer, 하룻밤 무인 파이프라인 (00 check → 06 synth → report)
+# 하이퍼파라미터는 전부 여기. 실험별 차이는 아래 experiments 에 한 가지씩만 적는다.
+
+paths:
+  melody_data: /home/sangheon/Desktop/DiffSinger/pansori/data/full/melody_data.jsonl    # 음절↔음표 묶음 (SOFA2 + ROSVOT)
+  segments: /home/sangheon/Desktop/DiffSinger/pansori/data/full/segments.jsonl          # 발화의 곡 안 시각
+  phones: /home/sangheon/Desktop/DiffSinger/pansori/data/full/phones_sofa2.jsonl        # AP(숨) 위치
+  spk_map: /home/sangheon/Desktop/DiffSinger/pansori/data/full/spk_map.json
+  beats_dir: /home/sangheon/Desktop/Pansori_Data/beat_pred                              # madmom 비트 (곡당 json)
+  out_dir: /home/sangheon/Desktop/Pansori_Data/l2m/l2mtx_v1
+  diffsinger_repo: /home/sangheon/Desktop/DiffSinger
+  python: /home/sangheon/venvs/pansori/bin/python
+
+data:
+  rows: bound            # bound = 음절↔음표가 묶인 발화 전부(≈27h) | pass = bind_notes qc 통과만(≈15h)
+  min_rest_s: 0.05       # 이보다 짧은 음표 사이 틈은 쉼이 아니라 반올림으로 보고 앞 음표에 붙인다
+  ap_overlap: 0.5        # 틈의 이 비율 이상을 SOFA AP가 덮으면 [AP], 아니면 [Rest]
+  keep_trailing: ap_only # 발화 끝 틈: none | ap_only | all
+  max_syllables: 64      # 넘는 발화는 버림(아주 드묾)
+
+split:
+  fractions: {train: 0.90, val: 0.05, test: 0.05}   # 시간 기준
+  seed: 0
+  ngram_n: 4             # 사설 겹침을 재는 음절 n-gram
+  overlap_threshold: 0.15  # 두 곡의 n-gram 포함률(작은 쪽 기준)이 이 이상이면 같은 사설 묶음
+  title_merge: true      # 대목 제목(song_stem에서 번호·창자 뗀 것)이 같으면 같은 묶음
+
+beat:
+  tol: 0.0833            # 격자점 ± 이 비율(박 길이 대비) 안이면 "격자 위"
+  min_onsets: 60         # 곡당 음절 시작이 이보다 적으면 판정 안 함(제외)
+  min_excess: 0.25       # 균일 분포 대비 초과 집중도(곡별 위상 보정 후)가 이보다 낮으면 v1에서 제외
+  null_k: 3.0            # 그리고 3/sqrt(음절 시작 수)(무작위 위상의 99%점)보다 커야 한다
+  divs: [2, 3]
+  seg_slack_s: 0.5       # 발화가 비트 구간 밖으로 이만큼까지 삐져나와도 허용
+
+tokens:
+  dur_bins: 48           # v0 길이 양자화 칸 수(로그 간격)
+  dur_min_s: 0.03
+  dur_max_s: 6.0
+  pitch_min: 28          # 어휘 범위(조옮김 증강 ±5 포함)
+  pitch_max: 96
+  ticks_per_sub: 4       # v1: 소박 하나를 몇 칸으로. 1(계획서)은 음표 18% 손실 → 01 리포트의 tps 스캔 보고 4
+  max_ticks: 96          # v1 Dur/Rest 상한(칸)
+  tempo_bin_bpm: 5.0     # Tempo 토큰 = round(BPM / 5)
+  max_len: 768           # 넘는 시퀀스는 학습에서 뺀다(개수는 리포트)
+
+model:
+  n_layer: 4
+  d_model: 256
+  n_head: 4
+  d_ff: 1024
+  dropout: 0.2
+
+train:
+  batch_tokens: 8000     # 배치당 토큰 수(패딩 포함). E1 기준 epoch당 ≈130 step
+  lr: 1.0e-3
+  weight_decay: 0.05
+  warmup_steps: 300
+  max_epochs: 200
+  patience: 10           # val 손실이 이만큼 epoch 동안 안 좋아지면 멈춤
+  transpose: 5           # 학습 때 ±이 반음 안에서 무작위 조옮김
+  grad_clip: 1.0
+  seed: 0
+  wandb_project: l2m_tx
+  wandb: true
+
+generate:
+  n_samples: 3
+  top_p: 0.9
+  temperature: 1.0
+  max_notes_per_syl: 24
+  batch: 384
+  seed: 0
+
+baseline:
+  ngram_n: 4
+  add_k: 0.01            # 보간 n-gram의 더하기 평활
+
+eval:
+  ref_train_sample: 2000 # 상한(실제 대 실제)용 train 발화 표본 수
+  copy_dur_levels: 6     # 베끼기 검사 때 길이를 몇 단계로 거칠게 볼지
+  control_tempos: [10, 14, 20]   # E(제어): 같은 가사에 줄 Tempo 토큰
+  n_control: 200          # 제어 실험에 쓸 test 발화 수
+
+synth:
+  n_sets: 20
+  systems: [real, E1, E4, E0, E1_p1, E4_p1]   # 계획서 4종 + top_p 1.0 진단 2종
+  ac_exp: pansori_ac_sofar
+  var_exp: pansori_var_sofar
+  ac_ckpt: checkpoints/best/pansori_ac_sofar_step28000.ckpt
+  dur_ckpt: checkpoints/best/pansori_var_sofar_step20000.ckpt
+  pitch_ckpt: checkpoints/best/pansori_var_sofar_step40000.ckpt
+  dictionary: dictionaries/korean-coda.txt
+  seed: 20260818
+  match_register: true    # 생성 선율을 실제 발화의 중앙 음높이에 맞춰 옮긴다(모델엔 조성 조건이 없음)
+
+# 실험: base(위 값)에서 한 가지씩만 바꾼다.
+#   tok: v0|v1   subset: all|beat   lyrics: full|masked   frac: 데이터 비율   syl_content: [Syl]에 음절 내용 더하기
+experiments:
+  E1:  {tok: v0, subset: all,  lyrics: full,   frac: 1.0}
+  E2:  {tok: v0, subset: all,  lyrics: masked, frac: 1.0}
+  E3:  {tok: v0, subset: beat, lyrics: full,   frac: 1.0}
+  E4:  {tok: v1, subset: beat, lyrics: full,   frac: 1.0}
+  E5a: {tok: v0, subset: all,  lyrics: full,   frac: 0.25}
+  E5b: {tok: v0, subset: all,  lyrics: full,   frac: 0.5}
+  E6:  {tok: v0, subset: all,  lyrics: full,   frac: 1.0, syl_content: true}   # 계획서 밖 추가: E1이 가사를 못 쓰면 바로 다음 수

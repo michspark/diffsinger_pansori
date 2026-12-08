@@ -1,0 +1,43 @@
+# v1_rem 실험: config.yaml과 같고 형식만 남은 tick 필드 추가(한 변수).
+# l2m_llm: Qwen2.5-0.5B 전체 미세조정으로 사설 → 박 격자 튜플 생성. 근거: ~/.claude/plans/l2m-shimmering-flask.md
+paths:
+  data_dir:   /home/sangheon/Desktop/Pansori_Data/l2m/beatgrid_v1
+  out_dir:    /home/sangheon/Desktop/Pansori_Data/l2m/llm_v1
+  model_name: Qwen/Qwen2.5-0.5B
+
+format:
+  header_fields: [mode, mode2, tonic, tempo, jangdan, tpb]
+  add_ticks: true
+  lead_space: true
+  rem_field: true       # 튜플에 남은 tick 필드 (syl,deg,oct,pos,rem,dur), 생성 때 강제
+
+train:
+  max_len: 3072        # rem 필드로 completion이 ~34% 길어져 최장 3049 토큰. 잘림 0 유지용(다른 예시는 영향 없음)
+  per_device_batch: 2
+  grad_accum: 8
+  learning_rate: 5.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  epochs: 12
+  eval_steps: 41
+  early_stopping_patience: 4
+  gradient_checkpointing: true
+  seed: 0
+  min_bars: 2
+  qc: none
+  report_to: [wandb]
+  wandb_project: l2m_llm
+  wandb_python: /home/sangheon/miniconda3/bin/python   # pansori의 wandb 0.14는 서버와 init 불가 → base의 0.28로 곁 프로세스
+
+decode:
+  temperature: 1.0
+  top_p: 0.95
+  max_tuples: 400
+  max_dur: 143
+  seed: 0
+
+eval:
+  min_bars: 2
+  qc: none
+  bootstrap: 1000
+  seed: 0
