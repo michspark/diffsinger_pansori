@@ -26,7 +26,7 @@ ARTEFACT_DIRS = ('checkpoints', 'data', 'pansori/data', 'pansori/eval/out',
 # The fork's own code. Everything else in the repo belongs to openvpi upstream.
 # Kept in sync with pansori/README.md, which is where this rule is stated.
 FORK_OWNED = ('pansori/', 'configs/pansori/', 'configs/exp/', '.claude/')
-FORK_OWNED_FILES = ('dictionaries/korean-coda.txt', 'CLAUDE.md')
+FORK_OWNED_FILES = ('dictionaries/korean-coda.txt', 'CLAUDE.md', 'README.md')
 
 # configs/pansori/ is fork-owned but *generated*; editing it by hand is a
 # different mistake from editing upstream, and gets a different message.

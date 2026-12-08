@@ -18,6 +18,7 @@ exist and are current — **read the relevant doc before acting on its subject.*
 | How did this get ported from MoonInTheRiver? | `pansori/docs/PORTING.md` |
 | Old vs new model, quantitatively | `pansori/compare/README.md` |
 | Where does the score itself come from? | `pansori/docs/MELODY.md` |
+| Lyrics → melody (L2M) | `pansori/l2m/README.md` — vendored snapshot, source commit in `pansori/l2m/VERSION`; its docs are Korean and its own `CLAUDE.md` applies there |
 
 **Settled questions — read the verdict before re-proposing the idea:**
 `pansori/docs/LYRICBOOK_VERDICT.md` (snapping lyrics to the 창본 makes alignment *worse*;
@@ -44,11 +45,12 @@ did not reproduce; item closed).
    `phones.jsonl`. To get the wavs back: `python pansori/preprocess/01b_recut_wavs.py --set full`.
 4. **Never binarize without a `07_validate.py` PASS.** The binarizer asserts inside
    worker processes — it kills a 40-minute job midway, it does not skip the item.
-5. **Never push to `upstream`** — it is MoonInTheRiver. `pansori`
-   (michspark/diffsinger_pansori) is our only other remote, and `main` is its only
-   branch; ask before pushing there.
-   **Never `git merge` or `git remote add` the moonInRiver repo**: the two histories
-   have no common ancestor.
+5. **`pansori` (michspark/diffsinger_pansori) is the only remote**, and `main` is its only
+   branch; ask before pushing there. History was rebuilt on 2026-12-08 to hold only our own
+   commits on top of one import commit — there is no `upstream` remote and no common
+   ancestor with openvpi or MoonInTheRiver, so **never `git merge` or `git remote add`
+   either repo**. Pull an upstream fix in by hand as a normal commit. `README.md` and
+   `pansori/l2m/` are ours.
 
 Rules 1–5 are enforced by hooks in `.claude/hooks/`. A refusal will name the alternative.
 
